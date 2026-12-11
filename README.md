@@ -33,6 +33,7 @@ export DJANGO_DEBUG=1 DATABASE_URL=postgres://ctt:secret@localhost:5432/called_t
 python manage.py migrate
 python manage.py import_curriculum content/uganda-workbook-v1.json --publish
 python manage.py seed_demo      # fictional demo people, cohort and sessions
+python manage.py seed_showcase  # optional: ~90 more fictional participants, 8 cohorts in every status
 python manage.py runserver
 ```
 
@@ -45,6 +46,14 @@ Open http://localhost:8000 and sign in as any demo user. The password is `Thrive
 | Assistant facilitator | `assistant@example.org` |
 | Pending facilitator | `pending@example.org` |
 | Participants | `allan@example.org`, `brenda@example.org`, `collins@example.org`, `diana@example.org`, `eric@example.org`, `faith@example.org` |
+
+`seed_showcase` adds a fuller picture: partners in every region, more facilitators (approved, waiting for review, rejected, suspended), cohorts that are planned, active, completed, cancelled and archived, participants at different lessons, attendance, career quiz results, projects at every stage and illustrated profile pictures. It takes under a minute, and running it again does nothing. Extra sign-ins it creates (same password):
+
+| Who | Email |
+|---|---|
+| Lead of an active cohort at Lesson 10 with projects | `joseph.ssemanda@example.org` |
+| Lead of a completed cohort | `ruth.akello@example.org` |
+| Lead of a school cohort at Lesson 5 | `esther.nansubuga@example.org` |
 
 The real first administrator is created from the command line. Admin can never be granted through sign-up:
 

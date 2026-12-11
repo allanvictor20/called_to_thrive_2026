@@ -1,4 +1,6 @@
 """NFR01 negative authorization tests and API error contract; NFR03 page checks; NFR07 migration/seed."""
+import io
+
 import pytest
 from django.core.management import call_command
 from django.test import Client
@@ -134,3 +136,16 @@ def test_NFR07_seed_and_import_on_fresh_database(settings):
     from apps.cohorts.models import Cohort
 
     assert Cohort.objects.filter(name="Kampala Youth — Demo").exists()
+
+
+def test_showcase_seed_builds_every_cohort_status_and_runs_once(settings):
+    settings.DEBUG = True
+    call_command("seed_showcase", stdout=io.StringIO())
+    from apps.cohorts.models import Cohort, Enrollment
+    from apps.projects.models import Project
+
+    assert set(Cohort.objects.values_list("status", flat=True)) == {"planned", "active", "completed", "cancelled", "archived"}
+    assert Enrollment.objects.filter(status="completed").exists() and Project.objects.filter(stage="completed").exists()
+    before = Enrollment.objects.count()
+    call_command("seed_showcase", stdout=io.StringIO())
+    assert Enrollment.objects.count() == before
