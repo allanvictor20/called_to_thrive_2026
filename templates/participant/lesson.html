@@ -2,7 +2,8 @@
 {% load ctt %}
 {% block title %}Lesson {{ lesson.lesson_number }}: {{ lesson.title }}{% endblock %}
 {% block content %}
-<div class="reading">
+<div class="lesson-layout">
+<div class="lesson-top">
 <a class="crumb" href="{% url 'participant:journey' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ enrollment.cohort.name }}</a>
 <header class="lesson-head">
   <p class="eyebrow">Lesson {{ lesson.lesson_number }}</p>
@@ -10,12 +11,29 @@
   <p class="lesson-status">{% if progress.completed_at %}<span class="done-pill"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Lesson complete</span>{% if progress.completion_method == "override" %} <span>(completed by facilitator exception)</span>{% endif %}{% else %}{{ required_done }} of {{ required_total }} required parts done{% endif %}</p>
   {% if not progress.completed_at and required_total %}<div class="progress" role="progressbar" aria-valuenow="{{ required_done }}" aria-valuemin="0" aria-valuemax="{{ required_total }}" aria-label="Required parts done"><span style="width:{{ required_done|pct:required_total }}%"></span></div>{% endif %}
 </header>
+</div>
 
+<aside class="lesson-rail">
 {% if items|length > 2 %}
 <nav class="lesson-toc" aria-label="Parts of this lesson">
   {% for it in items %}<a href="#c-{{ it.obj.component_key }}" {% if it.complete %}class="is-done"{% endif %}>{{ it.obj.title }}</a>{% endfor %}
 </nav>
 {% endif %}
+<div class="card rail-card">
+  <p class="eyebrow" style="margin-bottom:.15rem">In this lesson</p>
+  <p class="small muted" style="margin:0 0 .5rem">{% if progress.completed_at %}Lesson complete{% else %}{{ required_done }} of {{ required_total }} required parts done{% endif %}</p>
+  {% if required_total %}<div class="progress" aria-hidden="true"><span style="width:{% if progress.completed_at %}100{% else %}{{ required_done|pct:required_total }}{% endif %}%"></span></div>{% endif %}
+  <ul class="rail-toc">
+    {% for it in items %}<li class="{% if it.complete %}is-done{% endif %}{% if it.obj.required %} is-req{% endif %}"><a href="#c-{{ it.obj.component_key }}"><span class="dot" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span><span>{{ it.obj.title }}{% if it.complete %}<span class="visually-hidden"> (done)</span>{% endif %}</span></a></li>{% endfor %}
+  </ul>
+  <div class="row spread small" style="margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line)">
+    {% if prev_n %}<a href="{% url 'participant:lesson' enrollment.pk prev_n %}">← Lesson {{ prev_n }}</a>{% else %}<span></span>{% endif %}
+    {% if next_n %}<a href="{% url 'participant:lesson' enrollment.pk next_n %}">Lesson {{ next_n }} →</a>{% endif %}
+  </div>
+</div>
+</aside>
+
+<div class="lesson-body">
 
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }} <a href="#c-{{ error_component }}">Go to the activity</a>.</div>{% endif %}
 
@@ -81,5 +99,6 @@
   {% if next_n %}<a class="next" href="{% url 'participant:lesson' enrollment.pk next_n %}"><small>Next <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></small><b>Lesson {{ next_n }}</b></a>
   {% else %}<a class="next" href="{% url 'participant:completion' enrollment.pk %}"><small>Finished <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></small><b>Programme checklist</b></a>{% endif %}
 </nav>
+</div>
 </div>
 {% endblock %}

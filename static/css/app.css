@@ -250,7 +250,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-co
 form .field { margin-bottom: 1.1rem; }
 label, .label { display: block; font-weight: 600; margin-bottom: .35rem; }
 .hint { color: var(--muted); font-size: .87rem; margin: -.15rem 0 .4rem; }
-input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], input[type=datetime-local], input[type=number], input[type=url], input[type=search], select, textarea {
+input:not([type]), input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], input[type=datetime-local], input[type=number], input[type=url], input[type=search], select, textarea {
   width: 100%; font: inherit; font-size: 1rem; padding: .65rem .8rem; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm);
   background: #fff; color: var(--ink); min-height: 48px; transition: border-color .15s ease, box-shadow .15s ease;
 }
@@ -604,6 +604,69 @@ img.avatar-img { object-fit: cover; padding: 0; background: var(--paper-deep); }
 .file-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
 .file-btn:focus-within { box-shadow: var(--focus); }
 @media (max-width: 600px) { .photo-card { flex-direction: column; align-items: center; text-align: center; } .photo-card .row { justify-content: center; } }
+
+/* ---------- Desktop layout (computers only: phones are untouched) ---------- */
+@media (min-width: 961px) {
+  main { padding: 2rem 2.5rem 4rem; }
+  .footer-inner { padding-left: 2.5rem; padding-right: 2.5rem; }
+  .narrow { margin-left: auto; margin-right: auto; }
+  .page-head { margin-bottom: 1.75rem; }
+}
+@media (min-width: 1440px) {
+  :root { --wrap: 1320px; }
+}
+
+/* Two columns: main content + a side column. Stacks on phones and small laptops. */
+.with-aside { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) {
+  .with-aside { grid-template-columns: minmax(0, 1fr) 340px; }
+  .with-aside > aside { position: sticky; top: 1.5rem; }
+}
+.quick-links { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; }
+.quick-links li { margin: 0; }
+.quick-links a { display: flex; align-items: center; gap: .7rem; padding: .65rem .75rem; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 500; border: 1px solid var(--line); background: #fff; }
+.quick-links a:hover { border-color: var(--brand-blue); color: var(--brand-blue); }
+.quick-links .i { color: var(--brand-blue); }
+.quick-links small { display: block; color: var(--muted); font-weight: 400; font-size: .8rem; }
+
+/* The first cohort's next session already shows in the side column on computers. */
+@media (min-width: 1100px) { .cc-next-first { display: none; } }
+@media (max-width: 1099px) { .aside-next { display: none; } }
+
+/* Profile page: photo and account details beside the form on computers. */
+.profile-page { max-width: 1080px; margin: 0 auto; }
+.profile-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) {
+  .profile-grid { grid-template-columns: 380px minmax(0, 1fr); gap: 1.5rem; }
+  .profile-grid .photo-card { flex-direction: column; align-items: center; text-align: center; }
+  .profile-grid .photo-card .row { justify-content: center; }
+}
+
+/* Lesson page: a side rail with the lesson's parts on computers; a scrolling strip of chips on phones. */
+.lesson-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "rail" "body"; max-width: 780px; margin: 0 auto; }
+.lesson-layout > .lesson-top { grid-area: head; }
+.lesson-layout > .lesson-rail { grid-area: rail; min-width: 0; }
+.lesson-layout > .lesson-body { grid-area: body; min-width: 0; }
+.rail-card { display: none; }
+@media (min-width: 1200px) {
+  .lesson-layout { max-width: 1120px; grid-template-columns: minmax(0, 1fr) 280px; grid-template-areas: "head head" "body rail"; column-gap: 1.75rem; }
+  .lesson-rail { position: sticky; top: 1.5rem; }
+  .lesson-rail .lesson-toc { display: none; }
+  .rail-card { display: block; }
+  .rail-toc { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .15rem; }
+  .rail-toc li { margin: 0; }
+  .rail-toc a { display: flex; gap: .55rem; align-items: center; padding: .45rem .55rem; border-radius: 8px; color: var(--ink-soft); text-decoration: none; font-size: .92rem; }
+  .rail-toc a:hover { background: var(--paper); color: var(--ink); }
+  .rail-toc .dot { flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; }
+  .rail-toc .dot .i { width: .75rem; height: .75rem; }
+  .rail-toc .is-done .dot { background: var(--green); border-color: var(--green); color: #fff; }
+  .rail-toc .is-req:not(.is-done) .dot { border-color: var(--brand-orange); }
+}
+
+/* Facilitator completion review: two columns of participants on wide screens. */
+.comp-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); margin-bottom: 1rem; }
+.comp-grid > .card { margin: 0; }
+@media (min-width: 1200px) { .comp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {

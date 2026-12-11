@@ -21,8 +21,10 @@
 </script>
 {% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="profile-page">
   <h1>Your profile</h1>
+  <div class="profile-grid">
+  <div class="profile-side">
   <section class="card photo-card" aria-labelledby="photo-h">
     <div class="photo-preview" id="photo-preview">{% avatar user "avatar-xl" %}</div>
     <div class="photo-body">
@@ -48,7 +50,10 @@
     <p><b>Roles:</b> {% for r in user_roles %}<span class="badge badge-teal">{{ r|capfirst }}</span> {% endfor %}</p>
     {% if user.facilitator_profile %}<p><b>Facilitator status:</b> {{ user.facilitator_profile.get_approval_status_display }}</p>{% endif %}
   </div>
+  </div>
+  <div class="profile-main">
   <form method="post" class="card" novalidate>
+    <h2 style="font-size:1.1rem">Your details</h2>
     {% csrf_token %}
     {% include "partials/field.html" with name="full_name" label="Full name" value=user.full_name required=True %}
     {% include "partials/field.html" with name="date_of_birth" label="Date of birth (optional)" type="date" value=profile.date_of_birth|date:"Y-m-d" %}
@@ -61,5 +66,7 @@
   {% if "facilitator" not in user_roles %}
   <div class="card card-teal"><h2>Facilitate a cohort</h2><p>Facilitators lead groups through the workbook. An administrator approves each facilitator.</p><a class="btn btn-teal" href="{% url 'accounts:apply_facilitator' %}">Apply to facilitate</a></div>
   {% endif %}
+  </div>
+  </div>
 </div>
 {% endblock %}

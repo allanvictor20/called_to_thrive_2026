@@ -6,7 +6,8 @@
   <p class="muted" style="margin:0">One project for the whole cohort, or several team projects.</p></div>
   <a class="btn" href="#new-project"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Start a project</a></div>
 {% include "facilitator/_cohort_nav.html" %}
-<div class="grid" style="margin-bottom:1.5rem">
+<div class="with-aside">
+<div class="grid" style="align-content:start">
 {% for p in projects %}
   <a class="card card-teal" href="{% url 'projects:detail' p.pk %}" style="text-decoration:none;color:inherit">
     <div class="row spread"><h2 style="margin:0;font-size:1.15rem">{{ p.name }}</h2><span class="badge badge-progress">{{ p.get_stage_display }}</span></div>
@@ -14,8 +15,9 @@
   </a>
 {% empty %}<div class="card empty-state" style="grid-column:1/-1"><div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></div><h2>No projects yet</h2><p>When your group has picked a problem to solve in the community, start a project below.</p></div>{% endfor %}
 </div>
+<aside>
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-<form method="post" class="card narrow" id="new-project" novalidate>{% csrf_token %}
+<form method="post" class="card" id="new-project" novalidate>{% csrf_token %}
   <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Start a project</h2>
   {% include "partials/field.html" with name="name" label="Project name" value=data.name required=True %}
   {% include "partials/field.html" with name="problem_statement" label="The problem our group identified" type="textarea" value=data.problem_statement required=True %}
@@ -25,6 +27,8 @@
     {% include "partials/field.html" with name="target_start_date" label="Target start (optional)" type="date" value=data.target_start_date %}
     {% include "partials/field.html" with name="target_end_date" label="Target end (optional)" type="date" value=data.target_end_date %}
   </div>
-  <button class="btn">Create project</button>
+  <button class="btn btn-block">Create project</button>
 </form>
+</aside>
+</div>
 {% endblock %}

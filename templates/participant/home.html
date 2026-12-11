@@ -23,6 +23,8 @@
 </section>
 {% endwith %}
 
+<div class="with-aside">
+<div>
 {% if cards %}
 <div class="row spread" style="margin-bottom:.85rem">
   <h2 style="margin:0">Your cohorts</h2>
@@ -49,7 +51,7 @@
       <div class="ring light" style="--p:{{ card.pct }};--size:92px" aria-hidden="true"><span>{{ card.pct }}%<small>done</small></span></div>
     </div>
     {% if card.next_session %}
-    <div class="cc-next">
+    <div class="cc-next{% if forloop.first %} cc-next-first{% endif %}">
       <span class="row" style="gap:.45rem"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><b>Next session:</b> {{ card.next_session.title }}</span>
       <span class="muted">{{ card.next_session.starts_at|date:"D j M, g:i A" }}</span>
       {% if card.next_session.venue %}<span class="row muted" style="gap:.3rem"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>{{ card.next_session.venue }}</span>{% endif %}
@@ -70,4 +72,33 @@
     <a class="btn" href="{% url 'cohorts:join' %}">Enter a join code</a>
   </div>
 {% endfor %}
+</div>
+{% if cards %}{% with first=cards.0 %}
+<aside class="stack">
+  {% if first.next_session %}
+  <section class="card session-card aside-next">
+    <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg> Next session</h2>
+    <div class="row" style="gap:.8rem;flex-wrap:nowrap;align-items:flex-start">
+      <div class="date-chip" aria-hidden="true"><small>{{ first.next_session.starts_at|date:"M" }}</small><b>{{ first.next_session.starts_at|date:"j" }}</b></div>
+      <div style="min-width:0">
+        <b>{{ first.next_session.title }}</b>
+        <p class="when" style="margin:.2rem 0 0">{{ first.next_session.starts_at|date:"l, g:i A" }}</p>
+        {% if first.next_session.venue %}<p class="where" style="margin:.2rem 0 0"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg> {{ first.next_session.venue }}</p>{% endif %}
+      </div>
+    </div>
+    {% if first.next_session.meet_url %}<a class="btn btn-small btn-teal btn-block" style="margin-top:.75rem" href="{{ first.next_session.meet_url }}" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-video"/></svg> Join Google Meet</a>{% endif %}
+  </section>
+  {% endif %}
+  <section class="card">
+    <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> Quick links</h2>
+    <ul class="quick-links">
+      <li><a href="{% url 'participant:journey' first.enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>All lessons<small>{{ first.done }} of {{ first.total }} complete</small></span></a></li>
+      <li><a href="{% url 'participant:quiz' first.enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>Career quiz<small>Discover what you enjoy</small></span></a></li>
+      <li><a href="{% url 'participant:completion' first.enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg><span>Programme checklist<small>What's left to finish</small></span></a></li>
+      <li><a href="{% url 'accounts:profile' %}"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg><span>Your profile<small>Photo and details</small></span></a></li>
+    </ul>
+  </section>
+</aside>
+{% endwith %}{% endif %}
+</div>
 {% endblock %}
