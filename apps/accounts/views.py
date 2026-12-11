@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import views as auth_views
@@ -200,6 +202,13 @@ class VerifiedPasswordResetForm(PasswordResetForm):
 
     def get_users(self, email):
         return User.objects.filter(email__iexact=email, email_verified_at__isnull=False, status="active")
+
+    def send_mail(self, *args, **kwargs):
+        # A failed send is logged; the page still says "sent" so it never reveals which addresses exist.
+        try:
+            super().send_mail(*args, **kwargs)
+        except Exception:
+            logging.getLogger("ctt.accounts").exception("password_reset_send_failed")
 
 
 class PasswordResetView(auth_views.PasswordResetView):

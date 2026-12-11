@@ -86,13 +86,17 @@ def start_verification(user: User, channel: str, request=None) -> None:
         )
         path = reverse("accounts:verify_email", args=[token])
         link = request.build_absolute_uri(path) if request else path
-        send_mail(
-            "Confirm your email for Called to Thrive",
-            f"Hello {user.full_name},\n\nConfirm your email address by opening this link within 24 hours:\n{link}\n\n"
-            "If you did not create this account you can ignore this message.",
-            settings.DEFAULT_FROM_EMAIL,
-            [user.email],
-        )
+        try:
+            send_mail(
+                "Confirm your email for Called to Thrive",
+                f"Hello {user.full_name},\n\nConfirm your email address by opening this link within 24 hours:\n{link}\n\n"
+                "If you did not create this account you can ignore this message.",
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+            )
+        except Exception:  # the account still exists; the person can ask for a new link from the verify page
+            logger.exception("verification_send_failed user=%s channel=email", user.pk)
+            return
         logger.info("verification_sent user=%s channel=email", user.pk)
     elif channel == "phone" and user.phone_e164:
         code = f"{secrets.randbelow(10**6):06d}"

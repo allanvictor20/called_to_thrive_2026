@@ -144,6 +144,8 @@ EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
+# For hosts that block SMTP (Render's free plan): DJANGO_EMAIL_BACKEND=apps.core.email_backends.BrevoEmailBackend
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
 
 CACHES = {
     "default": {

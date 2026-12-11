@@ -81,25 +81,32 @@ To change a setting, open the service on Render, then **Environment**, then **Sa
 
 ## Email (needed before real sign-ups)
 
-New participants must confirm their email address before they can join a cohort. Until email sending is set up, those emails are only written to Render's **Logs** and never reach anyone. To send real emails, add these on Render under **Environment** (here using a Gmail account with an *app password*):
+New participants must confirm their email address before they can join a cohort, and "Forgot password" also sends an email. Until email is set up, these emails are only written to Render's **Logs** and never reach anyone. While testing, you can copy the confirmation link from the Logs.
 
-| Key | Value |
-|---|---|
-| `DJANGO_EMAIL_BACKEND` | `django.core.mail.backends.smtp.EmailBackend` |
-| `EMAIL_HOST` | `smtp.gmail.com` |
-| `EMAIL_PORT` | `587` |
-| `EMAIL_USE_TLS` | `1` |
-| `EMAIL_HOST_USER` | the Gmail address |
-| `EMAIL_HOST_PASSWORD` | the 16-letter app password (Google Account → Security → App passwords) |
-| `DJANGO_DEFAULT_FROM_EMAIL` | `Called to Thrive <that.address@gmail.com>` |
+**Render's free plan blocks the usual way of sending email.** The usual way is SMTP, on ports 25, 465 and 587, so Gmail's SMTP settings will not work there. The app therefore sends through **Brevo's web API** instead. It uses an ordinary HTTPS request, which is allowed. Brevo's free plan sends 300 emails a day.
 
-For OneHope's own domain, use their email provider's SMTP settings instead.
+1. Sign up at <https://www.brevo.com> (free, no bank card).
+2. **Add a sender.** Go to **Senders, domains & dedicated IPs → Senders → Add a sender**. Enter the address the emails should come from (for example your Gmail or a OneHope address), then click the confirmation link Brevo emails you.
+3. **Create an API key.** Go to **SMTP & API → API keys → Generate a new API key**. Copy it straight away, because it is shown only once.
+4. On Render, open the service, then **Environment**, and add:
+
+   | Key | Value |
+   |---|---|
+   | `DJANGO_EMAIL_BACKEND` | `apps.core.email_backends.BrevoEmailBackend` |
+   | `BREVO_API_KEY` | the key from step 3 |
+   | `DJANGO_DEFAULT_FROM_EMAIL` | `Called to Thrive <the.sender@you.verified>` (the address from step 2) |
+
+5. Click **Save**. Render redeploys by itself.
+6. Test it: sign up on the live site with a real email address of yours. The confirmation email should arrive within a minute. Check spam the first time. If nothing arrives, look in Render's **Logs** for `brevo_send_failed`. The line after it says why, for example a wrong key or an unconfirmed sender.
+
+On a paid host, or a paid Render plan, ordinary SMTP works too: set `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` with `EMAIL_HOST`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=1`, `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD`.
 
 ## Free plan limits to know about
 
 - **Render: the app sleeps.** After 15 minutes with no visitors, the app sleeps. The next visitor waits about a minute while it wakes up. A paid Render plan removes this.
 - **Neon: the database sleeps and has size limits.** The database pauses after 5 minutes idle and wakes in a second or two. The free plan allows 1 GB of storage, which is plenty for this app.
 - **No command line inside Render on the free plan.** That is why step 3 runs from your computer.
+- **No SMTP email on the free plan.** That is why email goes through Brevo (see above).
 - **Backups.** Neon keeps a short history you can restore from. For a real launch, also follow `scripts/backup.sh` on a schedule, or move to a paid plan.
 
 ## If something goes wrong
