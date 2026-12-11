@@ -20,10 +20,35 @@
       <span class="il-meta">Partners: {% for a in p.user.affiliations.all %}{% if a.status == "active" %}{{ a.partner.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% empty %}none yet{% endfor %}</span>
       {% if p.application_note %}<span class="il-quote">“{{ p.application_note }}”</span>{% endif %}
     </span>
-    <form method="post" class="il-actions">{% csrf_token %}<input type="hidden" name="profile" value="{{ p.pk }}">
-      {% if p.approval_status != "approved" %}<button class="btn btn-small" name="status" value="approved">Approve</button>{% endif %}
-      {% if p.approval_status == "pending" %}<button class="btn btn-small btn-danger" name="status" value="rejected">Reject</button>{% endif %}
-      {% if p.approval_status == "approved" %}<button class="btn btn-small btn-danger" name="status" value="suspended">Suspend</button>{% endif %}
+    <form method="post" class="il-actions review-actions">{% csrf_token %}<input type="hidden" name="profile" value="{{ p.pk }}"><input type="hidden" name="return_status" value="{{ status }}">
+      {% if p.approval_status == "pending" or p.approval_status == "rejected" %}
+        <button class="btn btn-small btn-approve" name="status" value="approved"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Approve</button>
+      {% elif p.approval_status == "suspended" %}
+        <button class="btn btn-small btn-approve" name="status" value="approved"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Reinstate</button>
+      {% endif %}
+      {% if p.approval_status == "pending" or p.approval_status == "approved" %}
+      <details class="confirm">
+        {% if p.approval_status == "pending" %}
+        <summary class="btn btn-small btn-danger"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg> Reject</summary>
+        <div class="confirm-panel" role="group" aria-label="Confirm rejection">
+          <p><b>Reject {{ p.user.first_name|default:p.user.full_name }}?</b> They will not be able to facilitate. You can approve them later from the Rejected tab.</p>
+          <div class="confirm-buttons">
+            <button type="button" class="btn btn-small btn-secondary" data-close-details>Cancel</button>
+            <button class="btn btn-small btn-danger-solid" name="status" value="rejected">Yes, reject</button>
+          </div>
+        </div>
+        {% else %}
+        <summary class="btn btn-small btn-danger"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Suspend</summary>
+        <div class="confirm-panel" role="group" aria-label="Confirm suspension">
+          <p><b>Suspend {{ p.user.first_name|default:p.user.full_name }}?</b> They lose access to their cohorts until you reinstate them.</p>
+          <div class="confirm-buttons">
+            <button type="button" class="btn btn-small btn-secondary" data-close-details>Cancel</button>
+            <button class="btn btn-small btn-danger-solid" name="status" value="suspended">Yes, suspend</button>
+          </div>
+        </div>
+        {% endif %}
+      </details>
+      {% endif %}
     </form>
   </li>
 {% endfor %}

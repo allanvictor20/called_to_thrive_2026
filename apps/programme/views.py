@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from apps.accounts import services as account_services
 from apps.accounts.models import FacilitatorProfile, User
@@ -39,7 +40,11 @@ def facilitators(request):
             messages.success(request, f"{profile.user.full_name}: {profile.get_approval_status_display().lower()}.")
         except DomainError as exc:
             messages.error(request, exc.message)
-        return redirect("admin_console:facilitators")
+        back = request.POST.get("return_status", "")
+        url = reverse("admin_console:facilitators")
+        if back in {"pending", "approved", "suspended", "rejected", "all"}:
+            url += f"?status={back}"
+        return redirect(url)
     status = request.GET.get("status", "pending")
     profiles = FacilitatorProfile.objects.select_related("user", "approved_by").order_by("-created_at")
     if status != "all":

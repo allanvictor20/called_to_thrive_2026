@@ -149,6 +149,18 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("menu-open")) set(false); });
 })();
 (function () {
+  // "Cancel" inside a confirm panel closes it; Escape or a click elsewhere does too.
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest("[data-close-details]");
+    if (c) { var d = c.closest("details"); if (d) { d.open = false; d.querySelector("summary").focus(); } return; }
+    document.querySelectorAll("details.confirm[open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    document.querySelectorAll("details.confirm[open]").forEach(function (d) { d.open = false; d.querySelector("summary").focus(); });
+  });
+})();
+(function () {
   // Show / hide password buttons.
   document.querySelectorAll("input[type=password]").forEach(function (input) {
     var wrap = document.createElement("div"); wrap.className = "pw-wrap";

@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 from django.core import mail
+from django.urls import reverse
 
 from apps.accounts import services
 from apps.accounts.models import FacilitatorProfile, User, UserRole
@@ -167,3 +168,18 @@ class TestFR04Profile:
         with pytest.raises(ValidationFailed) as exc:
             services.register_participant(full_name="A", email="weak@example.org", phone=None, password="123")
         assert "password" in exc.value.fields
+
+
+def test_admin_review_returns_to_the_same_tab(admin, client_for):
+    pending = make_facilitator(admin, status="pending", name="Pat Pending")
+    profile = FacilitatorProfile.objects.get(user=pending)
+    c = client_for(admin)
+    url = reverse("admin_console:facilitators")
+    page = c.get(url + "?status=pending")
+    assert b"Yes, reject" in page.content
+    r = c.post(url, {"profile": profile.pk, "status": "rejected", "return_status": "pending"})
+    assert r.status_code == 302 and r.url == url + "?status=pending"
+    profile.refresh_from_db()
+    assert profile.approval_status == "rejected"
+    r = c.post(url, {"profile": profile.pk, "status": "approved", "return_status": "<script>"})
+    assert r.url == url
