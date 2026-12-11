@@ -2,32 +2,40 @@
 {% load ctt %}
 {% block title %}{{ enrollment.participant_user.full_name }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">{{ cohort.name }}</p><h1>{{ enrollment.participant_user.full_name }}</h1>
-<p class="muted small">{{ enrollment.get_status_display }} · joined {{ enrollment.joined_at|date:"j M Y" }} · {{ checklist.lessons_completed }}/{{ checklist.lessons_total }} lessons</p></div></div>
+<a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
+<div class="person-head">
+  <span class="avatar avatar-lg" aria-hidden="true">{{ enrollment.participant_user.full_name|slice:":1" }}</span>
+  <div style="flex:1;min-width:0">
+    <p class="eyebrow" style="margin-bottom:.2rem">Participant</p>
+    <h1 style="margin:0">{{ enrollment.participant_user.full_name }}</h1>
+    <p class="muted small" style="margin:.2rem 0 0">{{ enrollment.get_status_display }} · joined {{ enrollment.joined_at|date:"j M Y" }}</p>
+  </div>
+  <div class="ring light" style="--p:{{ checklist.lessons_completed|pct:checklist.lessons_total }};--size:88px" role="img" aria-label="{{ checklist.lessons_completed }} of {{ checklist.lessons_total }} lessons complete"><span>{{ checklist.lessons_completed }}/{{ checklist.lessons_total }}<small>lessons</small></span></div>
+</div>
 {% include "facilitator/_cohort_nav.html" %}
-<p class="alert alert-info small">You see completion for every activity. Written answers appear only for activities shared with facilitators; private reflections stay private.</p>
+<p class="visibility">You see completion for every activity. Written answers appear only for activities shared with facilitators; private reflections stay private.</p>
 {% for row in rows %}
-<details class="card" {% if not row.progress.completed_at and row.progress.started_at %}open{% endif %}>
-  <summary>Lesson {{ row.lesson.lesson_number }}: {{ row.lesson.title }} —
+<details class="card lesson-row" {% if not row.progress.completed_at and row.progress.started_at %}open{% endif %}>
+  <summary><span class="lr-title">Lesson {{ row.lesson.lesson_number }}: {{ row.lesson.title }}</span>
     {% if row.progress.completed_at %}<span class="badge badge-done">Complete{% if row.progress.completion_method == "override" %} (exception){% endif %}</span>{% elif row.progress.started_at %}<span class="badge badge-progress">In progress</span>{% else %}<span class="badge">Not started</span>{% endif %}</summary>
-  <ul style="list-style:none;padding:0;margin-top:.6rem" class="stack">
+  <ul class="part-list">
   {% for item in row.components %}
-    <li>{% if item.r.status == "completed" %}✅{% elif item.r %}✏️{% else %}⬜{% endif %} <b>{{ item.c.title }}</b> <span class="small muted">{% if item.c.required %}required · {% endif %}{{ item.c.visibility }}</span>
+    <li class="{% if item.r.status == 'completed' %}is-done{% elif item.r %}is-draft{% endif %}"><span class="tick" aria-hidden="true"><svg class="i"><use href="#i-{% if item.r.status == 'completed' %}check{% else %}pen{% endif %}"/></svg></span><span class="visually-hidden">{% if item.r.status == "completed" %}Done: {% elif item.r %}Started: {% else %}Not started: {% endif %}</span><span><b>{{ item.c.title }}</b> <span class="small muted">{% if item.c.required %}required · {% endif %}{{ item.c.visibility }}</span>
       {% if item.view.payload %}<div class="small" style="background:var(--paper);border-radius:8px;padding:.5rem .7rem;margin-top:.3rem">
         {% for f in item.c.response_schema.fields %}{% with v=item.view.payload|get:f.key|display %}{% if v %}<p style="margin:0 0 .3rem"><b>{{ f.label }}</b><br>{{ v }}</p>{% endif %}{% endwith %}{% endfor %}</div>{% endif %}
-    </li>
+    </span></li>
   {% endfor %}
   </ul>
   {% if row.progress.completion_method == "override" %}<p class="small"><b>Exception:</b> {{ row.progress.override_reason }} — {{ row.progress.confirmed_by.full_name }}, {{ row.progress.completed_at|date:"j M Y" }}</p>{% endif %}
   {% if is_lead and not row.progress.completed_at %}
     <form method="post" class="row" style="margin-top:.6rem">{% csrf_token %}<input type="hidden" name="lesson" value="{{ row.lesson.pk }}">
-      <label for="r-{{ row.lesson.pk }}" style="position:absolute;left:-999px">Reason for exception</label>
+      <label for="r-{{ row.lesson.pk }}" class="visually-hidden">Reason for exception</label>
       <input id="r-{{ row.lesson.pk }}" name="reason" placeholder="Reason for completing by exception" style="flex:1;min-width:12rem" required>
       <button class="btn btn-small btn-secondary">Complete by exception</button></form>
   {% endif %}
 </details>
 {% endfor %}
-<section class="card"><h2>Attendance</h2>
-  <ul class="small">{% for a in attendance %}<li>{{ a.session.starts_at|date:"j M" }} — {{ a.session.title }}: <b>{{ a.get_status_display }}</b></li>{% empty %}<li class="muted">No attendance recorded.</li>{% endfor %}</ul>
+<section class="card"><h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg> Attendance</h2>
+  <ul class="attendance-list">{% for a in attendance %}<li><span>{{ a.session.starts_at|date:"j M" }} — {{ a.session.title }}</span><span class="badge {% if a.status == 'present' %}badge-done{% elif a.status == 'absent' %}badge-red{% endif %}">{{ a.get_status_display }}</span></li>{% empty %}<li class="muted">No attendance recorded.</li>{% endfor %}</ul>
 </section>
 {% endblock %}

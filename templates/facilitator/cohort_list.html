@@ -1,19 +1,59 @@
 {% extends "base.html" %}
 {% block title %}My cohorts{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">Facilitator</p><h1>My cohorts</h1></div>
-  {% if user.is_approved_facilitator %}<a class="btn" href="{% url 'facilitator:cohort_create' %}">Create a cohort</a>{% endif %}</div>
+<div class="page-head">
+  <div><p class="eyebrow">Facilitator</p><h1>Hello, {{ user.full_name }}</h1>
+    <p class="muted" style="margin:0">{% if cards %}You facilitate {{ cards|length }} cohort{{ cards|length|pluralize }}.{% if needs_attendance_total %} <b class="text-warn">{{ needs_attendance_total }} session{{ needs_attendance_total|pluralize }} still need{{ needs_attendance_total|pluralize:"s," }} attendance.</b>{% endif %}{% else %}Your cohorts will appear here.{% endif %}</p></div>
+  {% if user.is_approved_facilitator %}<a class="btn" href="{% url 'facilitator:cohort_create' %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Create a cohort</a>{% endif %}
+</div>
+
 {% if not user.is_approved_facilitator %}
   <div class="alert alert-warning">{% if profile %}Your facilitator account is <b>{{ profile.get_approval_status_display|lower }}</b>. An administrator must approve you before you can create or manage cohorts.{% else %}You have not applied to facilitate. <a href="{% url 'accounts:apply_facilitator' %}">Apply now</a>.{% endif %}</div>
 {% endif %}
-<div class="grid">
-{% for c in cohorts %}
-  <a class="card card-accent" href="{% url 'facilitator:cohort' c.pk %}" style="text-decoration:none;color:inherit">
-    <div class="row spread"><h2 style="margin:0">{{ c.name }}</h2><span class="badge badge-teal">{{ c.get_status_display }}</span></div>
-    <p class="small muted" style="margin:.3rem 0 0">{{ c.partner.name }} · {{ c.district.name }} · starts {{ c.start_date|date:"j M Y" }}</p>
-  </a>
-{% empty %}
-  {% if user.is_approved_facilitator %}<div class="card empty">No cohorts yet. Create one to get started.</div>{% endif %}
+
+<div class="cohort-grid">
+{% for card in cards %}{% with c=card.cohort s=card.summary %}
+  <article class="card fac-cohort">
+    <div class="fc-top">
+      <div style="min-width:0">
+        <p class="eyebrow" style="margin-bottom:.2rem">{{ c.partner.name }} · {{ c.district.name }}</p>
+        <h2><a href="{% url 'facilitator:cohort' c.pk %}">{{ c.name }}</a></h2>
+      </div>
+      <span class="badge {% if c.status == 'active' %}badge-done{% elif c.status == 'cancelled' %}badge-red{% else %}badge-teal{% endif %}">{{ c.get_status_display }}</span>
+    </div>
+
+    <dl class="fc-stats">
+      <div><dt>Participants</dt><dd>{{ s.enrollments }}</dd></div>
+      <div><dt>Lessons done</dt><dd>{{ s.lesson_completion_rate|default_if_none:"—" }}{% if s.lesson_completion_rate is not None %}%{% endif %}</dd></div>
+      <div><dt>Attendance</dt><dd>{{ s.attendance_rate|default_if_none:"—" }}{% if s.attendance_rate is not None %}%{% endif %}</dd></div>
+    </dl>
+    <div class="progress" aria-hidden="true"><span style="width:{{ s.lesson_completion_rate|default:0 }}%"></span></div>
+
+    <ul class="fc-facts">
+      <li><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>{% if c.current_lesson %}This week: Lesson {{ c.current_lesson.lesson_number }} · {{ c.current_lesson.title }}{% else %}<span class="muted">Current lesson not set</span>{% endif %}</li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>{% if card.next_session %}Next: {{ card.next_session.starts_at|date:"D j M, g:i A" }}{% else %}<span class="muted">No session scheduled</span>{% endif %}</li>
+      {% if card.needs_attendance %}<li class="text-warn"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{{ card.needs_attendance }} session{{ card.needs_attendance|pluralize }} need attendance</li>{% endif %}
+    </ul>
+
+    <div class="row">
+      <a class="btn btn-small" href="{% url 'facilitator:cohort' c.pk %}">Open cohort <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      {% if c.current_lesson %}<a class="btn btn-small btn-secondary" href="{% url 'facilitator:lesson_guide' c.pk c.current_lesson.lesson_number %}">Lesson guide</a>{% endif %}
+    </div>
+  </article>
+{% endwith %}{% empty %}
+  {% if user.is_approved_facilitator %}
+  <div class="card empty-state" style="grid-column:1/-1">
+    <div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></div>
+    <h2>No cohorts yet</h2>
+    <p>A cohort is one group working through the workbook together. Here's how to start:</p>
+    <ol class="steps">
+      <li>Create a cohort for your church, school or ministry.</li>
+      <li>Make a join code and share it with your group.</li>
+      <li>Schedule your first session.</li>
+    </ol>
+    <a class="btn" href="{% url 'facilitator:cohort_create' %}">Create your first cohort</a>
+  </div>
+  {% endif %}
 {% endfor %}
 </div>
 {% endblock %}

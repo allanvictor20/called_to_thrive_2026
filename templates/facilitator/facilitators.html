@@ -1,18 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Facilitators · {{ cohort.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">{{ cohort.name }}</p><h1>Facilitators</h1></div></div>
+<a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
+<div class="page-head"><div><p class="eyebrow">Team</p><h1>Facilitators</h1></div></div>
 {% include "facilitator/_cohort_nav.html" %}
-<div class="card"><ul class="stack" style="list-style:none;padding:0">
-{% for a in assigned %}<li class="row spread"><span><b>{{ a.facilitator_user.full_name }}</b> — {{ a.assignment_role|capfirst }}</span>
-  {% if a.assignment_role != "lead" %}<form method="post">{% csrf_token %}<input type="hidden" name="user" value="{{ a.facilitator_user.pk }}"><input type="hidden" name="action" value="end"><button class="btn btn-small btn-danger">Remove</button></form>{% endif %}</li>{% endfor %}
-</ul></div>
+<div class="split">
+<section>
+  <ul class="person-list">
+  {% for a in assigned %}<li>
+    <span class="avatar" aria-hidden="true">{{ a.facilitator_user.full_name|slice:":1" }}</span>
+    <span class="pl-main"><b>{{ a.facilitator_user.full_name }}</b><span class="badge {% if a.assignment_role == 'lead' %}badge-teal{% endif %}">{{ a.assignment_role|capfirst }}</span></span>
+    {% if a.assignment_role != "lead" %}<form method="post">{% csrf_token %}<input type="hidden" name="user" value="{{ a.facilitator_user.pk }}"><input type="hidden" name="action" value="end"><button class="btn btn-small btn-danger">Remove</button></form>{% endif %}
+  </li>{% endfor %}
+  </ul>
+</section>
+<aside>
 <form method="post" class="card">{% csrf_token %}
-  <h2>Add a facilitator</h2>
+  <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add a facilitator</h2>
   {% if candidates %}
   <div class="field"><label for="user">Approved facilitator affiliated with {{ cohort.partner.name }}</label><select id="user" name="user">{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }}</option>{% endfor %}</select></div>
   <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="assistant">Assistant</option><option value="lead">Lead (replaces current lead, who becomes assistant)</option></select></div>
-  <button class="btn">Assign</button>
-  {% else %}<p class="muted">No other approved facilitators are affiliated with this partner.</p>{% endif %}
+  <button class="btn btn-block">Assign</button>
+  {% else %}<p class="muted small" style="margin:0">No other approved facilitators are affiliated with {{ cohort.partner.name }}. An administrator can link more facilitators to this partner.</p>{% endif %}
 </form>
+</aside>
+</div>
 {% endblock %}

@@ -2,6 +2,7 @@
 {% block title %}{% if session %}Edit session{% else %}Schedule a session{% endif %}{% endblock %}
 {% block content %}
 <div class="narrow">
+<a class="crumb" href="{% if session %}{% url 'facilitator:attendance' session.pk %}{% else %}{% url 'facilitator:cohort' cohort.pk %}{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {% if session %}{{ session.title }}{% else %}{{ cohort.name }}{% endif %}</a>
 <p class="eyebrow">{{ cohort.name }}</p>
 <h1>{% if session %}Edit session{% else %}Schedule a session{% endif %}</h1>
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
@@ -14,7 +15,7 @@
     {% include "partials/field.html" with name="starts_at" label="Starts" type="datetime-local" value=data.starts_at required=True hint="Kampala time (EAT)" %}
     {% include "partials/field.html" with name="ends_at" label="Ends (optional)" type="datetime-local" value=data.ends_at %}
   </div>
-  <fieldset class="field{% if errors.meeting_type %} has-error{% endif %}" data-field="meeting_type"><legend>Meeting type</legend>
+  <fieldset class="field option-cards{% if errors.meeting_type %} has-error{% endif %}" data-field="meeting_type"><legend>Meeting type</legend>
     <label class="choice"><input type="radio" name="meeting_type" value="physical" {% if data.meeting_type == "physical" %}checked{% endif %}> <span>Physical — needs a venue</span></label>
     <label class="choice"><input type="radio" name="meeting_type" value="online" {% if data.meeting_type == "online" %}checked{% endif %}> <span>Online — needs a Google Meet link</span></label>
     <label class="choice"><input type="radio" name="meeting_type" value="hybrid" {% if data.meeting_type == "hybrid" %}checked{% endif %}> <span>Hybrid — needs both</span></label>
@@ -22,7 +23,7 @@
   </fieldset>
   {% include "partials/field.html" with name="venue" label="Venue" value=data.venue %}
   {% include "partials/field.html" with name="meet_url" label="Google Meet link" type="url" value=data.meet_url hint="Create the meeting in Google Meet and paste its link. This app does not create meetings or record attendance automatically." %}
-  <button class="btn">Save session</button>
+  <button class="btn btn-block">Save session</button>
 </form>
 </div>
 {% endblock %}

@@ -1,19 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Completion review{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">{{ cohort.name }}</p><h1>Completion review</h1>
-<p class="muted small">{{ review.eligible }} of {{ review.total }} meet every requirement · {{ review.completed }} confirmed complete</p></div></div>
+<a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
+<div class="page-head"><div><p class="eyebrow">Programme completion</p><h1>Completion review</h1></div></div>
 {% include "facilitator/_cohort_nav.html" %}
-<p class="small">Programme completion needs all lessons complete, a facilitator-confirmed team project and the participant's own evaluation. Attendance alone is never enough.</p>
+<div class="stats">
+  <div class="stat"><b>{{ review.total }}</b><span>Participants</span></div>
+  <div class="stat"><b>{{ review.eligible }}</b><span>Meet every requirement</span></div>
+  <div class="stat"><b>{{ review.completed }}</b><span>Confirmed complete</span></div>
+</div>
+<p class="note-muted" style="margin:0 0 1.25rem"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg><span>Completion needs <b>all lessons</b>, a <b>facilitator-confirmed team project</b> and the participant's <b>own evaluation</b>. Attendance alone is never enough.</span></p>
 {% for r in review.rows %}
-<div class="card">
-  <div class="row spread"><h2 style="margin:0;font-size:1.1rem">{{ r.enrollment.participant_user.full_name }}</h2>
+<div class="card comp-card">
+  <div class="row spread"><h2 class="row" style="margin:0;font-size:1.08rem;gap:.6rem"><span class="avatar" aria-hidden="true">{{ r.enrollment.participant_user.full_name|slice:":1" }}</span>{{ r.enrollment.participant_user.full_name }}</h2>
     {% if r.enrollment.status == "completed" %}<span class="badge badge-done">Completed {{ r.enrollment.completed_at|date:"j M Y" }}{% if r.checklist.override %} · by exception{% endif %}</span>{% elif r.checklist.eligible %}<span class="badge badge-teal">Ready</span>{% elif r.enrollment.status == "withdrawn" %}<span class="badge badge-red">Withdrawn</span>{% else %}<span class="badge badge-progress">Not yet</span>{% endif %}</div>
-  {% if r.checklist.unmet and r.enrollment.status != "completed" %}<ul class="small" style="margin:.4rem 0">{% for u in r.checklist.unmet %}<li>{{ u }}</li>{% endfor %}</ul>{% endif %}
+  {% if r.checklist.unmet and r.enrollment.status != "completed" %}<ul class="unmet">{% for u in r.checklist.unmet %}<li>{{ u }}</li>{% endfor %}</ul>{% endif %}
   {% if is_lead and r.enrollment.status == "active" %}
     <form method="post" class="row" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="enrollment" value="{{ r.enrollment.pk }}">
       {% if r.checklist.eligible %}<button class="btn btn-small btn-teal">Confirm completion</button>
-      {% else %}<label for="o-{{ r.enrollment.pk }}" style="position:absolute;left:-999px">Override reason</label><input id="o-{{ r.enrollment.pk }}" name="override_reason" placeholder="Reason to complete by exception" style="flex:1;min-width:12rem"><button class="btn btn-small btn-secondary">Complete by exception</button>{% endif %}
+      {% else %}<label for="o-{{ r.enrollment.pk }}" class="visually-hidden">Override reason</label><input id="o-{{ r.enrollment.pk }}" name="override_reason" placeholder="Reason to complete by exception" style="flex:1;min-width:12rem"><button class="btn btn-small btn-secondary">Complete by exception</button>{% endif %}
     </form>
   {% endif %}
 </div>

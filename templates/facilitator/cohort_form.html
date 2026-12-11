@@ -2,6 +2,8 @@
 {% block title %}Create a cohort{% endblock %}
 {% block content %}
 <div class="narrow">
+<a class="crumb" href="{% url 'facilitator:cohorts' %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> My cohorts</a>
+<p class="eyebrow">New cohort</p>
 <h1>Create a cohort</h1>
 <p class="lede">You will be the lead facilitator. The curriculum version is fixed for the life of the cohort.</p>
 {% if not partners %}<div class="alert alert-warning">You are not affiliated with any partner yet. Ask an administrator to link you to your church, school or ministry.</div>{% endif %}
@@ -29,7 +31,7 @@
       <option value="hybrid" {% if data.default_meeting_type == "hybrid" %}selected{% endif %}>Hybrid</option></select>
     {% if errors.default_meeting_type %}<p class="error-text">{{ errors.default_meeting_type }}</p>{% endif %}</div>
   {% include "partials/field.html" with name="default_meet_url" label="Default Google Meet link (optional)" type="url" value=data.default_meet_url hint="https://meet.google.com/abc-defg-hij" %}
-  <button class="btn">Create cohort</button>
+  <button class="btn btn-block">Create cohort</button>
 </form>
 </div>
 {% endblock %}

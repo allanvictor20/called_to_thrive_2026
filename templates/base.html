@@ -30,74 +30,123 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4.5h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M5 20V5.5h9V20M14 10h5v10M3.5 20h17M8 9h3M8 12.5h3M8 16h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H6.5v15H14M10 12h10M16.5 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 12l8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4.5l-5 2v13l5-2 6 2 5-2v-13l-5 2zM9 4.5v13M15 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 </svg>
 <a class="skip" href="#main">Skip to content</a>
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="{% url 'core:home' %}">
-      <img class="brand-mark" src="{% static 'img/onehope-logo.png' %}" alt="OneHope" width="42" height="42">
-      <span class="brand-text">Called to Thrive<small>OneHope Uganda</small></span>
-    </a>
-    {% if user.is_authenticated %}
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
-      <svg class="i i-open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="i i-shut" aria-hidden="true"><use href="#i-close"/></svg><span>Menu</span>
-    </button>
-    {% with ns=request.resolver_match.namespace url_name=request.resolver_match.url_name %}
-    <nav class="nav" id="main-nav" aria-label="Main">
-      {% if active_role == "participant" %}
-        <a href="{% url 'participant:home' %}" {% if ns == "participant" or ns == "projects" %}aria-current="page"{% endif %}>My journey</a>
-        <a href="{% url 'cohorts:join' %}" {% if ns == "cohorts" %}aria-current="page"{% endif %}>Join a cohort</a>
-      {% elif active_role == "facilitator" %}
-        <a href="{% url 'facilitator:cohorts' %}" {% if ns == "facilitator" or ns == "projects" %}aria-current="page"{% endif %}>My cohorts</a>
-      {% elif active_role == "admin" %}
-        <a href="{% url 'admin_console:dashboard' %}" {% if ns == "admin_console" and url_name == "dashboard" or url_name == "cohort" and ns == "admin_console" %}aria-current="page"{% endif %}>Programme</a>
-        <a href="{% url 'admin_console:facilitators' %}" {% if url_name == "facilitators" and ns == "admin_console" %}aria-current="page"{% endif %}>Facilitators</a>
-        <a href="{% url 'admin_console:partners' %}" {% if url_name == "partners" or url_name == "partner" %}aria-current="page"{% endif %}>Partners</a>
-        <a href="{% url 'reporting:programme' %}" {% if ns == "reporting" %}aria-current="page"{% endif %}>Reports</a>
-      {% endif %}
-      <a href="{% url 'accounts:profile' %}" {% if ns == "accounts" %}aria-current="page"{% endif %}>Profile</a>
-      {% if user_roles|length > 1 %}
-      <form class="role-switch" method="post" action="{% url 'accounts:switch_role' %}">
-        {% csrf_token %}
-        <label for="role-select">Viewing as</label>
-        <select id="role-select" name="role" onchange="this.form.submit()">
-          {% for r in user_roles %}<option value="{{ r }}" {% if r == active_role %}selected{% endif %}>{{ r|capfirst }}</option>{% endfor %}
-        </select>
-        <noscript><button class="btn btn-small btn-secondary">Switch</button></noscript>
-      </form>
-      {% endif %}
-      <form method="post" action="{% url 'accounts:logout' %}" class="signout">{% csrf_token %}<button class="nav-btn" type="submit">Sign out</button></form>
-    </nav>
-    {% endwith %}
+{% if user.is_authenticated %}
+{% with ns=request.resolver_match.namespace url_name=request.resolver_match.url_name %}
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sb-head">
+      <a class="brand" href="{% url 'core:home' %}">
+        <img class="brand-mark" src="{% static 'img/onehope-logo.png' %}" alt="OneHope" width="40" height="40">
+        <span class="brand-text">Called to Thrive<small>OneHope Uganda</small></span>
+      </a>
+      <button class="sb-close" type="button" aria-label="Close menu" data-menu-close><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+
+    {% if user_roles|length > 1 %}
+    <form class="role-switch" method="post" action="{% url 'accounts:switch_role' %}">
+      {% csrf_token %}
+      <label for="role-select">Viewing as</label>
+      <select id="role-select" name="role" onchange="this.form.submit()">
+        {% for r in user_roles %}<option value="{{ r }}" {% if r == active_role %}selected{% endif %}>{{ r|capfirst }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-small btn-secondary">Switch</button></noscript>
+    </form>
     {% endif %}
+
+    <nav class="sb-nav" aria-label="Main">
+      {% if active_role == "participant" %}
+        <p class="sb-label">Learning</p>
+        <a href="{% url 'participant:home' %}" {% if ns == "participant" or ns == "projects" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>My journey</a>
+        <a href="{% url 'cohorts:join' %}" {% if ns == "cohorts" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Join a cohort</a>
+      {% elif active_role == "facilitator" %}
+        <p class="sb-label">Facilitate</p>
+        <a href="{% url 'facilitator:cohorts' %}" {% if ns == "facilitator" and url_name == "cohorts" or url_name == "cohort_create" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>My cohorts</a>
+        {% if ns == "facilitator" and cohort.pk %}
+        <p class="sb-label sb-cohort" title="{{ cohort.name }}">{{ cohort.name }}</p>
+        <a href="{% url 'facilitator:cohort' cohort.pk %}" {% if url_name == "cohort" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
+        <a href="{% url 'facilitator:lesson_guide' cohort.pk cohort.current_lesson.lesson_number|default:1 %}" {% if url_name == "lesson_guide" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Lesson guide</a>
+        <a href="{% url 'facilitator:session_create' cohort.pk %}" {% if url_name == "session_create" or url_name == "session_edit" or url_name == "attendance" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>{% if url_name == "attendance" or url_name == "session_edit" %}Session{% else %}Schedule a session{% endif %}</a>
+        <a href="{% url 'facilitator:projects' cohort.pk %}" {% if url_name == "projects" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg>Projects</a>
+        <a href="{% url 'facilitator:invites' cohort.pk %}" {% if url_name == "invites" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Join codes</a>
+        <a href="{% url 'facilitator:completion' cohort.pk %}" {% if url_name == "completion" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-award"/></svg>Completion</a>
+        <a href="{% url 'facilitator:facilitators' cohort.pk %}" {% if url_name == "facilitators" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Facilitators</a>
+        {% endif %}
+      {% elif active_role == "admin" %}
+        <p class="sb-label">Programme</p>
+        <a href="{% url 'admin_console:dashboard' %}" {% if ns == "admin_console" and url_name == "dashboard" or ns == "admin_console" and url_name == "cohort" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
+        <a href="{% url 'admin_console:facilitators' %}" {% if ns == "admin_console" and url_name == "facilitators" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Facilitators</a>
+        <a href="{% url 'admin_console:partners' %}" {% if url_name == "partners" or url_name == "partner" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-building"/></svg>Partners</a>
+        <a href="{% url 'admin_console:geography' %}" {% if url_name == "geography" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-map"/></svg>Regions &amp; districts</a>
+        <a href="{% url 'reporting:programme' %}" {% if ns == "reporting" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Reports</a>
+      {% endif %}
+    </nav>
+
+    <div class="sb-foot">
+      <a class="sb-user" href="{% url 'accounts:profile' %}" {% if ns == "accounts" %}aria-current="page"{% endif %}>
+        <span class="avatar" aria-hidden="true">{{ user.full_name|slice:":1" }}</span>
+        <span class="sb-user-text"><b>{{ user.full_name }}</b><small>{{ active_role|default:"Account"|capfirst }} · Profile</small></span>
+      </a>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="sb-signout" type="submit"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></form>
+    </div>
+  </aside>
+  <div class="sb-scrim" data-menu-close hidden></div>
+
+  <div class="app-main">
+    <div class="mobile-bar">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="sidebar"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><span class="visually-hidden">Open menu</span></button>
+      <a class="brand" href="{% url 'core:home' %}"><img class="brand-mark" src="{% static 'img/onehope-logo.png' %}" alt="" width="32" height="32"><span class="brand-text">Called to Thrive</span></a>
+    </div>
+{% endwith %}
+{% else %}
+<div class="app app-guest">
+  <div class="app-main">
+    <a class="guest-brand" href="{% url 'core:home' %}"><img class="brand-mark" src="{% static 'img/onehope-logo.png' %}" alt="" width="40" height="40"><span class="brand-text">Called to Thrive<small>OneHope Uganda</small></span></a>
+{% endif %}
+    <main id="main" tabindex="-1" class="{% block main_class %}{% endblock %}">
+      {% if messages %}
+      <ul class="messages" role="status">
+        {% for message in messages %}<li class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %}">{{ message }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if user.is_authenticated and not user.has_verified_contact and request.resolver_match.url_name != 'verify' %}
+      <div class="alert alert-warning">Please <a href="{% url 'accounts:verify' %}">verify your {% if user.email %}email{% else %}phone{% endif %}</a> before joining a cohort.</div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">
+      <div class="footer-inner">
+        <span class="footer-brand">Called to Thrive · OneHope Uganda</span>
+        <span>Times shown in Kampala time (EAT) · Saving needs an internet connection</span>
+      </div>
+    </footer>
   </div>
-</header>
-<main id="main" tabindex="-1" class="{% block main_class %}{% endblock %}">
-  {% if messages %}
-  <ul class="messages" role="status">
-    {% for message in messages %}<li class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %}">{{ message }}</li>{% endfor %}
-  </ul>
-  {% endif %}
-  {% if user.is_authenticated and not user.has_verified_contact and request.resolver_match.url_name != 'verify' %}
-  <div class="alert alert-warning">Please <a href="{% url 'accounts:verify' %}">verify your {% if user.email %}email{% else %}phone{% endif %}</a> before joining a cohort.</div>
-  {% endif %}
-  {% block content %}{% endblock %}
-</main>
-<footer class="footer">
-  <div class="footer-inner">
-    <span class="footer-brand"><img src="{% static 'img/onehope-logo.png' %}" alt="" width="22" height="22"> Called to Thrive · OneHope Uganda</span>
-    <span>Times shown in Kampala time (EAT) · Saving needs an internet connection</span>
-  </div>
-</footer>
+</div>
 <script>
 (function () {
-  var b = document.querySelector(".menu-toggle"), n = document.getElementById("main-nav");
-  if (!b || !n) return;
-  b.addEventListener("click", function () {
-    var open = b.getAttribute("aria-expanded") !== "true";
-    b.setAttribute("aria-expanded", String(open));
+  // Phone menu: the sidebar slides in as a drawer.
+  var b = document.querySelector(".menu-toggle"), sb = document.getElementById("sidebar"), scrim = document.querySelector(".sb-scrim");
+  if (!b || !sb) return;
+  function set(open) {
     document.body.classList.toggle("menu-open", open);
-  });
+    b.setAttribute("aria-expanded", String(open));
+    if (scrim) scrim.hidden = !open;
+    if (open) { var first = sb.querySelector("a, button, select"); if (first) first.focus(); } else { b.focus(); }
+  }
+  b.addEventListener("click", function () { set(true); });
+  document.querySelectorAll("[data-menu-close]").forEach(function (el) { el.addEventListener("click", function () { set(false); }); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("menu-open")) set(false); });
 })();
 (function () {
   // Show / hide password buttons.

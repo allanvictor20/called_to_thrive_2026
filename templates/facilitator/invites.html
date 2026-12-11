@@ -1,39 +1,61 @@
 {% extends "base.html" %}
 {% block title %}Join codes · {{ cohort.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">{{ cohort.name }}</p><h1>Join codes</h1></div></div>
+<a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
+<div class="page-head"><div><p class="eyebrow">Invite participants</p><h1>Join codes</h1>
+  <p class="muted" style="margin:0">Participants enter a join code to add themselves to this cohort.</p></div></div>
 {% include "facilitator/_cohort_nav.html" %}
+
 {% if new_code %}
-<div class="card card-accent" role="status">
-  <h2>New join code</h2>
-  <p>Share this through your usual channels (WhatsApp, SMS, in person). <b>It is shown only once</b> — we store a fingerprint, not the code.</p>
-  <p class="code-box">{{ new_code }}</p>
-  <p class="small">Link: <a href="{{ new_link }}">{{ new_link }}</a></p>
+<div class="card new-code" role="status">
+  <p class="eyebrow">New join code</p>
+  <div class="row" style="gap:.75rem 1rem">
+    <p class="code-box" id="new-code" style="margin:0">{{ new_code }}</p>
+    <button type="button" class="btn btn-secondary btn-small" data-copy="#new-code">Copy code</button>
+    <button type="button" class="btn btn-secondary btn-small" data-copy-text="{{ new_link }}">Copy link</button>
+  </div>
+  <p class="small" style="margin:.75rem 0 0">Share it on WhatsApp, by text message or in person. <b>It is shown only once</b>: the app stores a fingerprint, not the code itself.</p>
+  <p class="small muted" style="margin:.25rem 0 0">Link: <a href="{{ new_link }}">{{ new_link }}</a></p>
 </div>
 {% endif %}
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-<form method="post" class="card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="create">
-  <h2>Create a join code</h2>
-  <div class="grid">
+
+<div class="split">
+<section>
+  <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg> Your codes</h2>
+  <ul class="code-list">
+  {% for i in invites %}
+    <li>
+      <span class="code-hint">…{{ i.code_hint }}</span>
+      <span class="cl-main">
+        <span>{% if i.revoked_at %}<span class="badge badge-red">Withdrawn</span>{% elif i.expires_at and i.expires_at <= now %}<span class="badge">Expired</span>{% elif i.max_uses and i.use_count >= i.max_uses %}<span class="badge">Full</span>{% else %}<span class="badge badge-done">Active</span>{% endif %}</span>
+        <span class="small muted">Made {{ i.created_at|date:"j M Y" }} · expires {{ i.expires_at|date:"j M Y"|default:"never" }} · used {{ i.use_count }}{% if i.max_uses %} of {{ i.max_uses }}{% endif %}</span>
+      </span>
+      {% if not i.revoked_at %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke"><input type="hidden" name="invite" value="{{ i.pk }}"><button class="btn btn-small btn-danger">Withdraw</button></form>{% endif %}
+    </li>
+  {% empty %}<li class="muted small">No join codes yet. Create one to invite your group.</li>{% endfor %}
+  </ul>
+</section>
+<aside>
+  <form method="post" class="card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="create">
+    <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Create a join code</h2>
     {% include "partials/field.html" with name="expires_on" label="Expires after (optional)" type="date" value=data.expires_on %}
     {% include "partials/field.html" with name="max_uses" label="Number of seats (optional)" type="number" value=data.max_uses hint="Leave blank for no limit." %}
-  </div>
-  <button class="btn">Create code</button>
-</form>
-<h2>Existing codes</h2>
-<div class="table-wrap"><table class="data stack-mobile">
-  <thead><tr><th>Code ends</th><th>Created</th><th>Expires</th><th class="num-cell">Used</th><th>Status</th><th></th></tr></thead>
-  <tbody>
-  {% for i in invites %}
-  <tr>
-    <td data-label="Code ends">…{{ i.code_hint }}</td>
-    <td data-label="Created">{{ i.created_at|date:"j M Y" }}</td>
-    <td data-label="Expires">{{ i.expires_at|date:"j M Y"|default:"Never" }}</td>
-    <td data-label="Used" class="num-cell">{{ i.use_count }}{% if i.max_uses %} / {{ i.max_uses }}{% endif %}</td>
-    <td data-label="Status">{% if i.revoked_at %}<span class="badge badge-red">Withdrawn</span>{% elif i.expires_at and i.expires_at <= now %}<span class="badge">Expired</span>{% elif i.max_uses and i.use_count >= i.max_uses %}<span class="badge">Full</span>{% else %}<span class="badge badge-done">Active</span>{% endif %}</td>
-    <td>{% if not i.revoked_at %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke"><input type="hidden" name="invite" value="{{ i.pk }}"><button class="btn btn-small btn-danger">Withdraw</button></form>{% endif %}</td>
-  </tr>
-  {% empty %}<tr><td colspan="6" class="empty">No join codes yet.</td></tr>{% endfor %}
-  </tbody>
-</table></div>
+    <button class="btn btn-block">Create code</button>
+  </form>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-copy], [data-copy-text]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var t = b.getAttribute("data-copy-text") || document.querySelector(b.getAttribute("data-copy")).textContent.trim();
+    var label = b.textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () {
+      b.textContent = "Copied!"; setTimeout(function () { b.textContent = label; }, 1800);
+    }, function () { b.textContent = "Select and copy it"; });
+  });
+});
+</script>
 {% endblock %}

@@ -1,25 +1,42 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Lesson {{ lesson.lesson_number }} guide{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">{{ cohort.name }} · Facilitator view</p><h1>Lesson {{ lesson.lesson_number }}: {{ lesson.title }}</h1></div>
-  <nav class="row small" aria-label="Lessons" style="gap:.25rem">{% for l in lessons %}<a class="btn btn-small {% if l.pk == lesson.pk %}btn-teal{% else %}btn-secondary{% endif %}" href="{% url 'facilitator:lesson_guide' cohort.pk l.lesson_number %}" {% if l.pk == lesson.pk %}aria-current="page"{% endif %}>{{ l.lesson_number }}</a>{% endfor %}</nav>
-</div>
+<a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
+<div class="page-head"><div><p class="eyebrow">Lesson guide · facilitator view</p><h1>Lesson {{ lesson.lesson_number }}: {{ lesson.title }}</h1>
+  <p class="muted small" style="margin:0">{{ enrollments|length }} participant{{ enrollments|length|pluralize }} · numbers show how many have finished each part</p></div></div>
 {% include "facilitator/_cohort_nav.html" %}
+
+<nav class="lesson-picker" aria-label="Lessons">
+  {% for l in lessons %}<a href="{% url 'facilitator:lesson_guide' cohort.pk l.lesson_number %}" class="{% if l.pk == lesson.pk %}is-current{% endif %}{% if cohort.current_lesson_id == l.pk %} is-week{% endif %}" {% if l.pk == lesson.pk %}aria-current="page"{% endif %} title="Lesson {{ l.lesson_number }}: {{ l.title }}{% if cohort.current_lesson_id == l.pk %} (this week){% endif %}">{{ l.lesson_number }}</a>{% endfor %}
+</nav>
+{% if cohort.current_lesson_id == lesson.pk %}<p class="small" style="margin:-.25rem 0 1rem"><span class="badge badge-progress">This week's lesson</span></p>{% endif %}
+
+{% with n_enrolled=enrollments|length %}
 {% for it in items %}
 <section class="card component">
   <div class="component-head"><h2 style="font-size:1.1rem;margin:0">{{ it.obj.title }}</h2>
-    <span class="small">{% if it.obj.required %}<span class="badge">Required</span>{% endif %} {% if it.obj.completion_method %}<span class="badge badge-teal">{{ it.obj.get_completion_method_display }}</span> <b>{{ it.done_count }}/{{ enrollments|length }}</b> done{% endif %}</span></div>
+    <span class="row" style="gap:.4rem">{% if it.obj.required %}<span class="badge">Required</span>{% endif %}{% if it.obj.completion_method %}<span class="badge badge-teal">{{ it.obj.get_completion_method_display }}</span>{% endif %}</span></div>
+  {% if it.obj.completion_method %}
+  <div class="guide-progress">
+    <div class="progress" aria-hidden="true"><span style="width:{{ it.done_count|pct:n_enrolled }}%"></span></div>
+    <span class="small"><b>{{ it.done_count }}/{{ enrollments|length }}</b> done</span>
+  </div>
+  {% endif %}
   {% include "partials/blocks.html" with blocks=it.c.content.blocks %}
-  {% if it.obj.response_schema %}<details><summary class="small">Questions participants answer ({{ it.obj.visibility }})</summary><ul class="small">{% for f in it.obj.response_schema.fields %}<li>{{ f.label }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if it.obj.response_schema %}<details class="guide-qs"><summary class="small">Questions participants answer ({{ it.obj.visibility }})</summary><ul class="small">{% for f in it.obj.response_schema.fields %}<li>{{ f.label }}</li>{% endfor %}</ul></details>{% endif %}
   {% if it.c.facilitator_content.notes %}<div class="facilitator-note small"><b>Facilitator note</b><ul style="margin:.3rem 0 0">{% for n in it.c.facilitator_content.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>{% endif %}
   {% if it.obj.completion_method == "facilitator_confirmation" %}
-    <form method="post" style="margin-top:.8rem">{% csrf_token %}<input type="hidden" name="component" value="{{ it.obj.pk }}">
-      <fieldset><legend>Confirm who took part</legend>
-        {% for e in enrollments %}<label class="choice"><input type="checkbox" name="enrollments" value="{{ e.pk }}" {% if e.pk in it.done_ids %}checked disabled{% endif %}> <span>{{ e.participant_user.full_name }}{% if e.pk in it.done_ids %} <span class="badge badge-done">confirmed</span>{% endif %}</span></label>{% empty %}<p class="muted">No participants.</p>{% endfor %}
+    <form method="post" class="confirm-box">{% csrf_token %}<input type="hidden" name="component" value="{{ it.obj.pk }}">
+      <fieldset><legend>Confirm who took part in this discussion</legend>
+        <div class="check-grid">
+        {% for e in enrollments %}<label class="check-chip{% if e.pk in it.done_ids %} is-done{% endif %}"><input type="checkbox" name="enrollments" value="{{ e.pk }}" {% if e.pk in it.done_ids %}checked disabled{% endif %}><span>{{ e.participant_user.full_name }}{% if e.pk in it.done_ids %} <span class="badge badge-done">confirmed</span>{% endif %}</span></label>{% empty %}<p class="muted">No participants.</p>{% endfor %}
+        </div>
       </fieldset>
-      <button class="btn btn-teal btn-small">Confirm participation</button>
+      <button class="btn btn-small">Confirm participation</button>
     </form>
   {% endif %}
 </section>
 {% endfor %}
+{% endwith %}
 {% endblock %}

@@ -36,8 +36,21 @@ def _local_dt(value: str | None):
 def cohort_list(request):
     user = request.user
     profile = getattr(user, "facilitator_profile", None) if user.has_role("facilitator") else None
-    cohorts = facilitator_cohorts(user).select_related("partner", "district").order_by("-start_date")
-    return render(request, "facilitator/cohort_list.html", {"cohorts": cohorts, "profile": profile})
+    cohorts = facilitator_cohorts(user).select_related("partner", "district", "current_lesson").order_by("-start_date")
+    now = timezone.now()
+    cards = []
+    for c in cohorts:
+        sessions = list(c.sessions.filter(status=Session.SCHEDULED).select_related("lesson").order_by("starts_at"))
+        cards.append({
+            "cohort": c,
+            "summary": cohort_dashboard(c)["summary"],
+            "next_session": next((s for s in sessions if s.starts_at >= now), None),
+            "needs_attendance": sum(1 for s in sessions if s.starts_at < now),
+        })
+    return render(request, "facilitator/cohort_list.html", {
+        "cohorts": cohorts, "cards": cards, "profile": profile,
+        "needs_attendance_total": sum(card["needs_attendance"] for card in cards),
+    })
 
 
 @login_required
