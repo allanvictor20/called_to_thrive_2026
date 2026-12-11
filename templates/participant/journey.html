@@ -7,8 +7,9 @@
     <div class="hero-body">
       <p class="eyebrow">{{ enrollment.cohort.partner.name }}</p>
       <h1 id="cohort-h">{{ enrollment.cohort.name }}</h1>
-      <p>{{ done }} of {{ rows|length }} lessons complete · <a href="{% url 'participant:completion' enrollment.pk %}">Programme checklist</a></p>
+      <p>{{ done }} of {{ rows|length }} lessons complete</p>
       <div class="row">
+        <a class="btn btn-secondary btn-small" href="{% url 'participant:completion' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg> Programme checklist</a>
         <a class="btn btn-secondary btn-small" href="{% url 'participant:quiz' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> Career quiz</a>
         {% for m in memberships %}<a class="btn btn-secondary btn-small" href="{% url 'projects:detail' m.project.pk %}"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg> Team: {{ m.project.name }}</a>{% endfor %}
       </div>

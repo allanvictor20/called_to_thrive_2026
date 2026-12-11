@@ -15,7 +15,7 @@
     <button type="button" class="btn btn-secondary btn-small" data-copy-text="{{ new_link }}">Copy link</button>
   </div>
   <p class="small" style="margin:.75rem 0 0">Share it on WhatsApp, by text message or in person. <b>It is shown only once</b>: the app stores a fingerprint, not the code itself.</p>
-  <p class="small muted" style="margin:.25rem 0 0">Link: <a href="{{ new_link }}">{{ new_link }}</a></p>
+  <p class="small muted" style="margin:.25rem 0 0">Link: <code class="link-text">{{ new_link }}</code></p>
 </div>
 {% endif %}
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}

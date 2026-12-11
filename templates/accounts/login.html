@@ -12,10 +12,10 @@
       <input type="hidden" name="next" value="{{ next }}">
       {% include "partials/field.html" with name="contact" label="Email or phone number" value=contact required=True autocomplete="username" %}
       {% include "partials/field.html" with name="password" label="Password" type="password" required=True autocomplete="current-password" %}
-      <p class="small" style="margin:-.4rem 0 1.1rem;text-align:right"><a href="{% url 'accounts:password_reset' %}">Forgot password?</a></p>
       <button class="btn btn-block" type="submit">Sign in</button>
+      <a class="btn btn-block btn-secondary" style="margin-top:.6rem" href="{% url 'accounts:password_reset' %}">Forgot password?</a>
     </form>
-    <p class="auth-alt">New to Called to Thrive? <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p>
+    <div class="auth-alt"><span>New to Called to Thrive?</span><a class="btn btn-secondary btn-small" href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></div>
   </div>
 </div>
 {% endblock %}

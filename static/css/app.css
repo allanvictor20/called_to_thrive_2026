@@ -313,6 +313,8 @@ form details[open] > summary { margin-bottom: .6rem; }
 .alert-info { background: var(--brand-blue-wash); border-color: var(--brand-blue-soft); border-left-color: var(--brand-blue); color: #0b3a6c; }
 .alert-warning { background: var(--amber-wash); border-color: #efd99a; border-left-color: #c99400; color: #5e4300; }
 .alert a:not(.btn) { color: inherit; font-weight: 600; }
+.alert-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.link-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; overflow-wrap: anywhere; background: var(--paper); padding: .1rem .35rem; border-radius: 6px; }
 .messages { list-style: none; padding: 0; margin: 0 0 1rem; }
 .messages li + li { margin-top: 0; }
 
@@ -485,7 +487,7 @@ blockquote.scripture cite { display: block; margin-top: .5rem; font-style: norma
 .auth-main { padding: 2.25rem 2rem; }
 .auth-main h1 { font-size: 1.85rem; }
 .auth-main form { margin: 1.25rem 0 1rem; }
-.auth-alt { margin: 1.25rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--line); color: var(--muted); }
+.auth-alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 1.25rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--line); color: var(--muted); }
 .auth-alt a { font-weight: 600; }
 
 /* ---------- Footer & misc ---------- */
@@ -644,7 +646,7 @@ img.avatar-img { object-fit: cover; padding: 0; background: var(--paper-deep); }
 .il-main { flex: 1; min-width: 0; display: grid; gap: .15rem; }
 .il-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: .35rem .5rem; align-items: center; }
 .il-title a { color: var(--ink); text-decoration: none; }
-.il-title a:hover { color: var(--brand-blue); text-decoration: underline; }
+.il-title a:hover { color: var(--brand-blue); }
 .il-meta { font-size: .86rem; color: var(--muted); }
 .il-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; justify-content: flex-end; }
 .il-icon { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 12px; display: grid; place-items: center; background: var(--paper); color: var(--brand-blue); }

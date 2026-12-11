@@ -9,7 +9,7 @@
 </div>
 
 {% if not user.is_approved_facilitator %}
-  <div class="alert alert-warning">{% if profile %}Your facilitator account is <b>{{ profile.get_approval_status_display|lower }}</b>. An administrator must approve you before you can create or manage cohorts.{% else %}You have not applied to facilitate. <a href="{% url 'accounts:apply_facilitator' %}">Apply now</a>.{% endif %}</div>
+  <div class="alert alert-warning alert-action">{% if profile %}<span>Your facilitator account is <b>{{ profile.get_approval_status_display|lower }}</b>. An administrator must approve you before you can create or manage cohorts.</span>{% else %}<span>You have not applied to facilitate yet.</span><a class="btn btn-small" href="{% url 'accounts:apply_facilitator' %}">Apply to facilitate</a>{% endif %}</div>
 {% endif %}
 
 <div class="cohort-grid">

@@ -27,15 +27,15 @@
     {% for it in items %}<li class="{% if it.complete %}is-done{% endif %}{% if it.obj.required %} is-req{% endif %}"><a href="#c-{{ it.obj.component_key }}"><span class="dot" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span><span>{{ it.obj.title }}{% if it.complete %}<span class="visually-hidden"> (done)</span>{% endif %}</span></a></li>{% endfor %}
   </ul>
   <div class="row spread small" style="margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line)">
-    {% if prev_n %}<a href="{% url 'participant:lesson' enrollment.pk prev_n %}">← Lesson {{ prev_n }}</a>{% else %}<span></span>{% endif %}
-    {% if next_n %}<a href="{% url 'participant:lesson' enrollment.pk next_n %}">Lesson {{ next_n }} →</a>{% endif %}
+    {% if prev_n %}<a class="btn btn-small btn-secondary" href="{% url 'participant:lesson' enrollment.pk prev_n %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Lesson {{ prev_n }}</a>{% else %}<span></span>{% endif %}
+    {% if next_n %}<a class="btn btn-small btn-secondary" href="{% url 'participant:lesson' enrollment.pk next_n %}">Lesson {{ next_n }} <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
   </div>
 </div>
 </aside>
 
 <div class="lesson-body">
 
-{% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }} <a href="#c-{{ error_component }}">Go to the activity</a>.</div>{% endif %}
+{% if error_message %}<div class="alert alert-error alert-action" role="alert"><span>{{ error_message }}</span><a class="btn btn-small" href="#c-{{ error_component }}">Go to the activity</a></div>{% endif %}
 
 {% for it in items %}
 {% with t=it.obj.component_type %}

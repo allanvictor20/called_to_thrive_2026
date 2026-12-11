@@ -121,7 +121,7 @@
       </ul>
       {% endif %}
       {% if user.is_authenticated and not user.has_verified_contact and request.resolver_match.url_name != 'verify' %}
-      <div class="alert alert-warning">Please <a href="{% url 'accounts:verify' %}">verify your {% if user.email %}email{% else %}phone{% endif %}</a> before joining a cohort.</div>
+      <div class="alert alert-warning alert-action"><span>Please verify your {% if user.email %}email{% else %}phone{% endif %} before joining a cohort.</span><a class="btn btn-small" href="{% url 'accounts:verify' %}">Verify now</a></div>
       {% endif %}
       {% block content %}{% endblock %}
     </main>
