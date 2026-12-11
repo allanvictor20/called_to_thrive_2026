@@ -25,7 +25,27 @@
     </form>
   </div>
 {% else %}
-  {% if session.status == "cancelled" %}<div class="alert alert-info">This session was cancelled. Attendance cannot be recorded.</div>{% else %}
+  {% if session.status == "cancelled" %}<div class="alert alert-info">This session was cancelled. Attendance cannot be recorded.</div>
+  {% elif session.status == "completed" %}
+  <section class="card">
+    <div class="card-head"><h2><span class="ci ci-green"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></span>Attendance is finalized</h2>{% if is_lead %}<button type="button" class="btn btn-small btn-secondary" data-dialog-open="reopen-attendance"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg> Reopen</button>{% endif %}</div>
+    <p class="card-sub">Finalized attendance is locked so reports stay reliable.{% if not is_lead %} Ask the lead facilitator if something needs correcting.{% endif %}</p>
+    <ul class="item-list">{% for r in rows %}<li><span class="il-main"><span class="il-title">{{ r.e.participant_user.full_name }}</span></span><span class="il-actions">{% if r.status %}{% status_badge r.status r.status|capfirst %}{% else %}<span class="badge">Not recorded</span>{% endif %}</span></li>{% empty %}<li class="muted small">No enrolled participants.</li>{% endfor %}</ul>
+    <p class="att-totals"><span>Present <b>{{ summary.present }}</b></span><span>Absent <b>{{ summary.absent }}</b></span><span>Excused <b>{{ summary.excused }}</b></span><span>Not recorded <b>{{ summary.unrecorded }}</b></span></p>
+  </section>
+  {% if is_lead %}
+<dialog class="modal" id="reopen-attendance" aria-labelledby="reopen-attendance-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="reopen">
+    <header class="modal-head"><div><h2 id="reopen-attendance-title">Reopen attendance?</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <p class="modal-text">Reopening unlocks this session's attendance so you can correct it. Finalize it again when you are done.</p>
+      {% include "partials/field.html" with name="reason" idp="ro-" label="Reason" type="textarea" required=True hint="For example: Sarah was marked absent but arrived late." %}
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Reopen attendance</button></footer>
+  </form>
+</dialog>
+  {% endif %}
+  {% else %}
   <form method="post" class="card" data-attendance>{% csrf_token %}<input type="hidden" name="revision" value="{{ session.revision }}">
     <div class="row spread"><h2 style="margin:0">Attendance</h2><button type="button" class="btn btn-small btn-secondary" data-mark-all>Mark unrecorded as present</button></div>
     <p class="small muted">Leave a participant as “Not recorded” if you do not know. Not recorded is never treated as absent.</p>
@@ -51,12 +71,19 @@
     <h2>Finish the session</h2>
     <p class="small">Finalizing marks the session completed for attendance reporting. It does not complete anyone's lesson or Life Work.</p>
     <div class="row">
-      {% if session.status != "completed" %}
       <form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ session.revision }}"><button class="btn" name="action" value="finalize">Finalize attendance</button></form>
-      <form method="post">{% csrf_token %}<button class="btn btn-danger" name="action" value="cancel">Cancel session</button></form>
-      {% else %}<span class="badge badge-done">Finalized</span>{% endif %}
+      <button type="button" class="btn btn-danger" data-dialog-open="cancel-session">Cancel session</button>
     </div>
   </div>
+  <dialog class="modal" id="cancel-session" aria-labelledby="cancel-session-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="cancel">
+    <header class="modal-head"><div><h2 id="cancel-session-title">Cancel this session?</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <p class="modal-text">The session will be marked as cancelled and attendance can no longer be recorded. Lesson work is not affected.</p>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Keep session</button><button class="btn btn-danger-solid">Yes, cancel session</button></footer>
+  </form>
+</dialog>
   {% endif %}
 {% endif %}
 {% endblock %}

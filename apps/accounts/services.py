@@ -179,6 +179,20 @@ def set_affiliation(admin: User, partner, facilitator: User, active: bool):
         raise Forbidden("Only administrators manage affiliations.")
     if not facilitator.has_role(UserRole.FACILITATOR):
         raise ValidationFailed("That account has not applied as a facilitator.")
+    if not active:
+        from apps.cohorts.models import CohortFacilitator
+        from apps.cohorts.services import open_cohorts_led_by
+
+        leading = list(open_cohorts_led_by(facilitator, partner))
+        if leading:
+            names = ", ".join(c.name for c in leading)
+            raise ValidationFailed(
+                f"{facilitator.full_name} leads {names}. Assign a new lead there before unlinking them from {partner.name}."
+            )
+        # Their assistant roles in this partner's cohorts end with the link.
+        CohortFacilitator.objects.filter(
+            cohort__partner=partner, facilitator_user=facilitator, assignment_role="assistant", ended_at__isnull=True
+        ).update(ended_at=timezone.now())
     affiliation, _ = PartnerFacilitator.objects.get_or_create(partner=partner, facilitator_user=facilitator)
     affiliation.status = "active" if active else "inactive"
     affiliation.save()

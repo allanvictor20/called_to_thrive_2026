@@ -20,37 +20,30 @@
 
 The two `run` commands at the top should each find an example ("Instance found"). That shows the model is not contradicting itself.
 
-## What was found
+## What was found, and how it was fixed
 
-Each broken rule was also reproduced against the real code. The tests are in `tests/test_logic_findings.py`. They are marked `xfail(strict=True)`, which means "expected to fail for now". When a gap is fixed, its test starts passing, pytest reports that as a failure, and the mark must be removed. That way the fix is recorded and cannot slip back.
+The first version of the model copied the code as it was. It found counterexamples for the rules below. Each one was reproduced against the real code, then fixed. The model was updated to match the fixed code, so **Execute All** should now report "No counterexample found" for every check, and "Instance found" for the two `run` commands. The tests for every fix are in `tests/test_logic_rules.py`.
 
-| Rule | What goes wrong today | How serious |
+| Rule | What could go wrong before | Fix |
 |---|---|---|
-| **R1** A planned or active cohort always has a lead who can act | An administrator suspends a facilitator who leads a cohort. The suspended person stays the only lead and can no longer open the cohort, so nobody except an administrator can manage it. Participants still see the suspended person as their facilitator on the join page. | High |
-| **R2** Facilitators only run cohorts for partners they are linked to | An administrator unlinks a facilitator from a partner. The facilitator keeps full access to that partner's cohorts, because the access check only looks at the cohort assignment. | High |
-| **R3** Nobody joins a closed cohort | A participant leaves, and the cohort is then cancelled, completed or archived. The participant can rejoin with the old code and becomes active again in a closed cohort. | Medium |
-| **R3b** A withdrawn or expired code lets nobody in | Same path: rejoining skips every code check, so a withdrawn or expired code still works for people who were in the cohort before. | Medium |
-| **R4** Sessions are only scheduled in planned or active cohorts | Facilitators can schedule (and take attendance for) sessions in cancelled, completed or archived cohorts. | Low |
-| **R5** Finalized attendance does not change | After **Finalize**, attendance can still be edited and saved. The session stays marked as finalized with the old finalize time. | Medium |
-| **R6** A completed project stays completed | A project the lead confirmed as complete can still be cancelled. Participants then lose that project from their programme checklist. | High |
-| **R7** Only the lead cancels a project | Any assistant facilitator can cancel a project by sending the form. The page only hides the button. | Medium |
-| **R8** Completion needs an evaluation from someone *still on the team* | One member submits an evaluation and is then removed. The project can still be confirmed complete, with no current member having evaluated it. | Low |
-| **R9** The team of a completed or cancelled project is frozen | Members can still be added to or removed from completed and cancelled projects. That changes who gets credit for a confirmed project. | Medium |
+| **R1** | Suspending a facilitator who leads a cohort left it with a lead nobody could replace. The database refused to turn a suspended person into an assistant, so even an administrator could not assign a new lead. | Suspension still works at once, because it is a safety tool. The admin is told which cohorts lost their lead. The admin dashboard lists "Cohorts that need a new lead", and the admin cohort page has **Assign a new lead** / **Change lead**. Replacing a suspended or unlinked lead ends their role instead of making them an assistant. A cohort cannot be made active without a working lead (**R1b**). |
+| **R2** | Unlinking a facilitator from a partner left their access to that partner's cohorts. | Access now needs an active partner link. Unlinking ends the person's assistant roles in that partner's cohorts, and is refused while they lead an open cohort there. |
+| **R3, R3b** | Someone who had left could rejoin a cancelled, completed or archived cohort, even with a withdrawn or expired code. | Rejoining runs the same code and cohort checks as joining. It still does not use a new seat. |
+| **R4** | Sessions could be scheduled in closed cohorts. | Only planned or active cohorts take new sessions. The schedule button is hidden for closed cohorts. |
+| **R5** | Finalized attendance could still be edited. | Finalized attendance is locked and shown read-only. The lead can **Reopen** it with a reason, correct it, and finalize again. |
+| **R6** | A completed project could be cancelled. | Refused. |
+| **R7** | Any assistant facilitator could cancel a project. | Only the lead or an administrator. |
+| **R8** | A project could be confirmed complete with no evaluation from anyone still on the team. | Only evaluations from current members count. |
+| **R9** | The team of a completed or cancelled project could still change. | Refused, and the Add and Remove buttons are hidden. |
 
-Rules the Analyzer should find **no** counterexample for (things that are already right):
+Rules that held even before the fixes:
 
-- A cohort's lead is never also listed as an assistant (the "one active lead" rule holds when assigning and ending assignments).
-- Only enrolled people from the same cohort, who have not withdrawn, are added to project teams.
+- A cohort's lead is never also listed as an assistant.
+- Only people enrolled in the same cohort, who have not withdrawn, are added to project teams.
 
-## Suggested fixes (not applied yet)
+## Something the model could not see
 
-- **R1:** when suspending a facilitator who leads an open cohort, refuse until a new lead is assigned, or list the cohorts that need a new lead.
-- **R2:** check the partner link in `active_assignment`, or end the person's assignments for that partner's cohorts when unlinking.
-- **R3 and R3b:** in `join_cohort`, run the same code and cohort checks before reactivating a withdrawn enrollment (seats are not used again).
-- **R4:** refuse `schedule_session` unless the cohort is planned or active.
-- **R5:** refuse `record_attendance` on finalized sessions, or add an explicit "reopen attendance" step with a reason.
-- **R6, R7, R9:** only the lead or an administrator may cancel; refuse cancelling a completed project; refuse team changes once a project is completed or cancelled.
-- **R8:** count only evaluations from current members in `completion_conditions`.
+The R1 fix turned up a gap the model had no way to know about. A database trigger (`ctt_assignment_scope`) refuses to keep a non-approved facilitator in an active role. Turning a suspended lead into an assistant therefore crashed. The model only knows what the Python code says, so it is worth comparing it with the database rules in `apps/core/migrations/0001_integrity_triggers.py` when either changes.
 
 ## Limits
 

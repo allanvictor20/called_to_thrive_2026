@@ -260,6 +260,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-co
 .btn-danger-solid, .btn-small.btn-danger-solid { background: var(--red); color: #fff; box-shadow: none; }
 .btn-danger-solid:hover { background: #8f1c13; color: #fff; }
 
+.card-warn { border-left: 4px solid var(--brand-orange); }
 .card-grid, .region-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
 .block-actions { margin-top: .9rem; }
 .card-head .btn-small { margin-left: auto; }

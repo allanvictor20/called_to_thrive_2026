@@ -126,10 +126,26 @@ def update_project(actor, project: Project, data: dict, expected_revision: int) 
     return locked
 
 
+CLOSED_STAGES = {"completed", "cancelled"}
+
+
+def _require_open_team(project: Project):
+    if project.stage in CLOSED_STAGES:
+        raise ValidationFailed(f"This project is {project.stage}. Its team can no longer change.")
+
+
 @transaction.atomic
 def cancel_project(actor, project: Project, expected_revision: int) -> Project:
-    _require_facilitator(actor, project)
+    """Only the cohort's lead facilitator (or an administrator) cancels, and never a completed project."""
+    if not (actor.is_admin or is_lead(actor, project.cohort)):
+        raise Forbidden("Only the lead facilitator can cancel a project.")
+    if project.stage == "completed":
+        raise ValidationFailed("A completed project cannot be cancelled.")
+    if project.stage == "cancelled":
+        return project
     locked = _bump(project, expected_revision)
+    if locked.stage == "completed":
+        raise ValidationFailed("A completed project cannot be cancelled.")
     locked.stage = "cancelled"
     locked.save(update_fields=["stage", "updated_at"])
     return locked
@@ -142,6 +158,7 @@ def cancel_project(actor, project: Project, expected_revision: int) -> Project:
 def add_member(actor, project: Project, enrollment: Enrollment, team_role: str) -> ProjectMember:
     """FR26: members come from the same cohort (also enforced by a trigger)."""
     _require_facilitator(actor, project)
+    _require_open_team(project)
     if team_role not in {"leader", "secretary", "spokesperson", "resourcer", "member"}:
         raise ValidationFailed("Choose a team role.", fields={"team_role": "Choose a team role."})
     if enrollment.cohort_id != project.cohort_id:
@@ -164,6 +181,7 @@ def remove_member(actor, project: Project, member: ProjectMember) -> None:
     _require_facilitator(actor, project)
     if member.project_id != project.pk:
         raise NotFound("Member not found.")
+    _require_open_team(project)
     member.ended_at = timezone.now()
     member.save(update_fields=["ended_at", "updated_at"])
 
@@ -346,7 +364,10 @@ def save_evaluation(actor, project: Project, payload: dict, expected_revision: i
 
 def completion_conditions(project: Project) -> dict:
     members = list(project.members.filter(ended_at__isnull=True).select_related("enrollment__participant_user"))
-    submitted = set(project.evaluations.filter(status="submitted").values_list("evaluator_member_id", flat=True))
+    # Only evaluations from people still on the team count.
+    submitted = set(
+        project.evaluations.filter(status="submitted", evaluator_member__in=members).values_list("evaluator_member_id", flat=True)
+    )
     unmet = []
     if not members:
         unmet.append("The project has no team members.")

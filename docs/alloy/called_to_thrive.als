@@ -8,8 +8,12 @@
  *
  * How it maps to the code
  *   Each "pred" under ACTIONS copies the checks and changes of one service
- *   function in the apps' services.py files, including its gaps. The comment above each
- *   one names the function. Each "assert" is a rule we expect to be true.
+ *   function in the apps' services.py files. The comment above each one names
+ *   the function. Each "assert" is a rule we expect to be true.
+ *
+ *   The first version of this model copied the code as it was and found
+ *   counterexamples for rules R1 to R9. The code was then fixed and this model
+ *   updated to match, so every check should now say "No counterexample found".
  *   A "check" asks the Analyzer to find a counterexample: a sequence of actions
  *   that ends with the rule broken.
  *
@@ -117,10 +121,16 @@ fact oneEnrollmentPerPersonPerCohort {
 
 fun approvedFacilitators: set User { approval.Approved }
 
--- active_assignment / is_assigned: approved AND holds an active assignment.
--- Note: it does not look at the partner link.
-pred assigned[u: User, c: Cohort] { u in approvedFacilitators and u in c.lead + c.assistants }
-pred isLead[u: User, c: Cohort]   { u in approvedFacilitators and u in c.lead }
+-- active_assignment / is_assigned: approved, linked to the cohort's partner,
+-- and holding an active assignment.
+pred assigned[u: User, c: Cohort] {
+  u in approvedFacilitators and u in c.partner.linked and u in c.lead + c.assistants
+}
+pred isLead[u: User, c: Cohort] {
+  u in approvedFacilitators and u in c.partner.linked and u in c.lead
+}
+-- cohorts.has_working_lead
+pred workingLead[c: Cohort] { some c.lead and c.lead in approvedFacilitators and c.lead in c.partner.linked }
 pred canManage[u: User, c: Cohort] { u in Admin or isLead[u, c] }
 
 -------------------------------------------------------------------------------
@@ -146,7 +156,9 @@ pred applyToFacilitate[u: User] {
   keepCohorts and keepInvites and keepEnrol and keepSessions and keepProjects
 }
 
--- accounts.set_facilitator_status  (admin approves, rejects or suspends)
+-- accounts.set_facilitator_status  (admin approves, rejects or suspends).
+-- Suspension always works at once, for safety. A cohort it leaves without a
+-- working lead is listed on the admin dashboard until an admin assigns a new one.
 pred setApproval[a: User, f: User, s: Approval] {
   a in Admin
   some f.approval
@@ -163,20 +175,25 @@ pred link[a: User, p: Partner, f: User] {
   keepCohorts and keepInvites and keepEnrol and keepSessions and keepProjects
 }
 
--- accounts.set_affiliation(active=False) — does not touch cohort assignments
+-- accounts.set_affiliation(active=False): refused while f leads an open cohort
+-- of this partner; f's assistant roles in this partner's cohorts end.
 pred unlink[a: User, p: Partner, f: User] {
   a in Admin and some f.approval
+  no c: partner.p | c.cstatus in openCohort and f in c.lead
   linked' = linked - p -> f
+  assistants' = assistants - (partner.p) -> f
   approval' = approval
-  keepCohorts and keepInvites and keepEnrol and keepSessions and keepProjects
+  cstatus' = cstatus and lead' = lead
+  keepInvites and keepEnrol and keepSessions and keepProjects
 }
 
--- cohorts.assign_facilitator(role="lead"): the old lead becomes an assistant
+-- cohorts.assign_facilitator(role="lead"): an old lead who can still act becomes
+-- an assistant; a suspended or unlinked old lead's role ends.
 pred assignLead[u: User, c: Cohort, f: User] {
   canManage[u, c]
   f in approvedFacilitators and f in c.partner.linked          -- _check_affiliation
   lead' = lead ++ c -> f
-  assistants' = (assistants - c -> f) + c -> (c.lead - f)
+  assistants' = (assistants - c -> f) + c -> ((c.lead - f) & approvedFacilitators & c.partner.linked)
   cstatus' = cstatus
   keepPeople and keepInvites and keepEnrol and keepSessions and keepProjects
 }
@@ -200,11 +217,12 @@ pred endAssignment[u: User, c: Cohort, f: User] {
   keepPeople and keepInvites and keepEnrol and keepSessions and keepProjects
 }
 
--- cohorts.change_cohort_status
+-- cohorts.change_cohort_status (becoming active needs a working lead)
 pred changeStatus[u: User, c: Cohort, to: CStatus] {
   canManage[u, c]
   to in c.cstatus.canMove
   (c.cstatus = CCompleted and to = CActive) implies u in Admin
+  to = CActive implies workingLead[c]
   cstatus' = cstatus ++ c -> to
   lead' = lead and assistants' = assistants
   keepPeople and keepInvites and keepEnrol and keepSessions and keepProjects
@@ -227,11 +245,13 @@ pred expire[i: Invite] {
 
 -- cohorts.join_cohort
 --   An existing enrollment is returned first. A withdrawn one is made active
---   again WITHOUT the code, cohort and capacity checks (_invite_problem).
+--   again only if the code still works and the cohort is open (no new seat used).
 pred join[u: User, i: Invite] {
   u in Verified
   let ex = { e: Enrollment | e.ecohort = i.icohort and e.person = u and some e.estatus } {
     some ex implies {
+      (some ex & estatus.EWithdrawn) implies
+        (i not in Revoked and i not in Expired and i.icohort.cstatus in openCohort)
       estatus' = estatus ++ ((ex & estatus.EWithdrawn) -> EActive)
       joinedWith' = joinedWith ++ ((ex & estatus.EWithdrawn) -> i)
     } else {
@@ -261,20 +281,20 @@ pred confirmProgramme[u: User, e: Enrollment] {
   keepPeople and keepCohorts and keepInvites and keepSessions and keepProjects
 }
 
--- cohorts.schedule_session — no check on the cohort's status
+-- cohorts.schedule_session — only in planned or active cohorts
 pred scheduleSession[u: User, c: Cohort, s: Session] {
-  assigned[u, c]
+  assigned[u, c] and c.cstatus in openCohort
   s.scohort = c and no s.sstatus
   sstatus' = sstatus + s -> SScheduled
   recorded' = recorded
   keepPeople and keepCohorts and keepInvites and keepEnrol and keepProjects
 }
 
--- cohorts.record_attendance — only refuses cancelled sessions.
--- (Modelled one person at a time: marking or clearing one attendance entry.)
+-- cohorts.record_attendance — only while the session is scheduled (not finalized
+-- or cancelled). Modelled one person at a time: marking or clearing one entry.
 pred markAttendance[u: User, s: Session, e: Enrollment] {
   assigned[u, s.scohort]
-  some s.sstatus and s.sstatus != SCancelled
+  s.sstatus = SScheduled
   e.ecohort = s.scohort and e.estatus in EActive + ECompleted
   recorded' = recorded + s -> e
   sstatus' = sstatus
@@ -283,7 +303,7 @@ pred markAttendance[u: User, s: Session, e: Enrollment] {
 
 pred clearAttendance[u: User, s: Session, e: Enrollment] {
   assigned[u, s.scohort]
-  some s.sstatus and s.sstatus != SCancelled
+  s.sstatus = SScheduled
   e in s.recorded
   recorded' = recorded - s -> e
   sstatus' = sstatus
@@ -295,6 +315,15 @@ pred finalize[u: User, s: Session] {
   assigned[u, s.scohort]
   some s.sstatus and s.sstatus != SCancelled
   sstatus' = sstatus ++ s -> SFinalized
+  recorded' = recorded
+  keepPeople and keepCohorts and keepInvites and keepEnrol and keepProjects
+}
+
+-- cohorts.reopen_attendance — the lead (or an admin) unlocks finalized attendance
+pred reopenAttendance[u: User, s: Session] {
+  canManage[u, s.scohort]
+  s.sstatus = SFinalized
+  sstatus' = sstatus ++ s -> SScheduled
   recorded' = recorded
   keepPeople and keepCohorts and keepInvites and keepEnrol and keepProjects
 }
@@ -317,9 +346,9 @@ pred createProject[u: User, c: Cohort, p: Project] {
   keepPeople and keepCohorts and keepInvites and keepEnrol and keepSessions
 }
 
--- projects.add_member — no check on the project's stage
+-- projects.add_member — not on completed or cancelled projects
 pred addMember[u: User, p: Project, e: Enrollment] {
-  assigned[u, p.pcohort] and some p.stage
+  assigned[u, p.pcohort] and some p.stage and p.stage not in PCompleted + PCancelled
   e.ecohort = p.pcohort and e.estatus in EActive + ECompleted
   members' = members + p -> e
   (p.stage = Idea) implies stage' = stage ++ p -> Team else stage' = stage
@@ -327,9 +356,9 @@ pred addMember[u: User, p: Project, e: Enrollment] {
   keepPeople and keepCohorts and keepInvites and keepEnrol and keepSessions
 }
 
--- projects.remove_member — no check on the project's stage
+-- projects.remove_member — not on completed or cancelled projects
 pred removeMember[u: User, p: Project, e: Enrollment] {
-  assigned[u, p.pcohort]
+  assigned[u, p.pcohort] and p.stage not in PCompleted + PCancelled
   e in p.members
   members' = members - p -> e
   stage' = stage and evaluated' = evaluated and cancelledBy' = cancelledBy
@@ -357,20 +386,20 @@ pred submitEvaluation[u: User, p: Project, e: Enrollment] {
 }
 
 -- projects.confirm_completion
---   completion_conditions counts submitted evaluations from ANY member,
---   including people who have since left the team.
+--   completion_conditions counts only evaluations from people still on the team.
 pred confirmProject[u: User, p: Project] {
   isLead[u, p.pcohort]
   p.stage in Implementation + Evaluation
-  some p.members and some p.evaluated
+  some p.members and some (p.evaluated & p.members)
   stage' = stage ++ p -> PCompleted
   members' = members and evaluated' = evaluated and cancelledBy' = cancelledBy
   keepPeople and keepCohorts and keepInvites and keepEnrol and keepSessions
 }
 
--- projects.cancel_project — any assigned facilitator, from any stage
+-- projects.cancel_project — the lead or an admin, never a completed project
 pred cancelProject[u: User, p: Project] {
-  assigned[u, p.pcohort] and some p.stage
+  canManage[u, p.pcohort]
+  some p.stage and p.stage not in PCompleted + PCancelled
   stage' = stage ++ p -> PCancelled
   cancelledBy' = cancelledBy ++ p -> u
   members' = members and evaluated' = evaluated
@@ -410,7 +439,7 @@ fact traces {
     or (some u: User, e: Enrollment | withdraw[u, e] or confirmProgramme[u, e])
     or (some u: User, c: Cohort, s: Session | scheduleSession[u, c, s])
     or (some u: User, s: Session, e: Enrollment | markAttendance[u, s, e] or clearAttendance[u, s, e])
-    or (some u: User, s: Session | finalize[u, s] or cancelSession[u, s])
+    or (some u: User, s: Session | finalize[u, s] or cancelSession[u, s] or reopenAttendance[u, s])
     or (some u: User, c: Cohort, p: Project | createProject[u, c, p])
     or (some u: User, p: Project, e: Enrollment | addMember[u, p, e] or removeMember[u, p, e] or submitEvaluation[u, p, e])
     or (some u: User, p: Project, st: Stage | setStage[u, p, st])
@@ -427,20 +456,31 @@ run aProjectIsCompleted { eventually some p: Project | p.stage = PCompleted } fo
 
 -------------------------------------------------------------------------------
 -- RULES WE EXPECT TO ALWAYS HOLD
--- Each one that fails is listed in README.md with the Django test that proves it.
+-- Each one is also tested against the real code in tests/test_logic_rules.py.
 -------------------------------------------------------------------------------
 
--- R1. A planned or active cohort always has a lead who can actually act.
-assert LiveCohortsHaveAWorkingLead {
-  always all c: Cohort | c.cstatus in openCohort implies (some c.lead and c.lead in approvedFacilitators)
+-- R1. An open cohort only loses its working lead when that lead is suspended
+--     (or otherwise stops being approved). Unlinking cannot do it.
+assert OnlySuspensionCostsACohortItsLead {
+  always all c: Cohort |
+    (c.cstatus in openCohort and workingLead[c] and after not workingLead[c])
+      implies c.lead.approval' != Approved
 }
-check LiveCohortsHaveAWorkingLead for 3 but 4 steps
+check OnlySuspensionCostsACohortItsLead for 3 but 8 steps
 
--- R2. "Facilitators can only run cohorts for partners they are linked to."
-assert FacilitatorsStayLinkedToTheirPartner {
-  always all u: User, c: Cohort | assigned[u, c] implies u in c.partner.linked
+-- R1b. A cohort only becomes active with a working lead.
+assert CohortsBecomeActiveOnlyWithAWorkingLead {
+  always all c: Cohort |
+    (c.cstatus != CActive and after c.cstatus = CActive) implies after workingLead[c]
 }
-check FacilitatorsStayLinkedToTheirPartner for 3 but 4 steps
+check CohortsBecomeActiveOnlyWithAWorkingLead for 3 but 8 steps
+
+-- R2. "Facilitators can only run cohorts for partners they are linked to":
+--     everyone assigned to an open cohort is linked to its partner.
+assert OpenCohortTeamsAreLinkedToThePartner {
+  always all c: Cohort | c.cstatus in openCohort implies (c.lead + c.assistants) in c.partner.linked
+}
+check OpenCohortTeamsAreLinkedToThePartner for 3 but 8 steps
 
 -- R3. Nobody becomes active in a cohort that is cancelled, completed or archived.
 assert NobodyJoinsAClosedCohort {
@@ -462,7 +502,7 @@ assert NoSessionsInClosedCohorts {
 }
 check NoSessionsInClosedCohorts for 3 but 6 steps
 
--- R5. Once attendance is finalized it does not change.
+-- R5. Once attendance is finalized it does not change (until the lead reopens it).
 assert FinalizedAttendanceIsFrozen {
   always all s: Session | s.sstatus = SFinalized implies s.recorded' = s.recorded
 }
@@ -495,7 +535,7 @@ assert ClosedProjectTeamsAreFrozen {
 check ClosedProjectTeamsAreFrozen for 3 but 14 steps
 
 -------------------------------------------------------------------------------
--- Rules that SHOULD hold and do (no counterexample expected)
+-- Rules that held even before the fixes
 -------------------------------------------------------------------------------
 
 -- A cohort never has two leads, and the lead is never also listed as an assistant.

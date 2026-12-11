@@ -186,7 +186,7 @@ def attendance(request, session_id):
     cohort = cohort_for_facilitator(request.user, session.cohort_id)
     eligible = list(services.eligible_enrollments(session))
     recorded = {a.enrollment_id: a.status for a in session.attendance.all()}
-    ctx = {"session": session, "cohort": cohort, "stage": "edit"}
+    ctx = {"session": session, "cohort": cohort, "stage": "edit", "is_lead": is_lead(request.user, cohort)}
     if request.method == "POST":
         action = request.POST.get("action")
         try:
@@ -194,6 +194,10 @@ def attendance(request, session_id):
                 services.cancel_session(request.user, session)
                 messages.info(request, "Session cancelled. Learning records are unchanged.")
                 return redirect("facilitator:cohort", cohort_id=cohort.pk)
+            if action == "reopen":
+                services.reopen_attendance(request.user, session, request.POST.get("reason", ""))
+                messages.success(request, "Attendance reopened. Make your corrections, then finalize again.")
+                return redirect("facilitator:attendance", session_id=session.pk)
             if action == "finalize":
                 services.finalize_session(request.user, session, int(request.POST.get("revision", 0)))
                 messages.success(request, "Attendance finalized. Lesson work is unaffected.")

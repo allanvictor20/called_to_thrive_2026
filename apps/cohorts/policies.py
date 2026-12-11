@@ -5,12 +5,17 @@ NotFound so that foreign identifiers are consistently concealed.
 """
 from apps.accounts.models import UserRole
 from apps.core.errors import Forbidden, NotFound
+from apps.programme.models import PartnerFacilitator
 
 from .models import Cohort, CohortFacilitator, Enrollment
 
 
 def active_assignment(user, cohort) -> CohortFacilitator | None:
+    """An approved facilitator's active role in a cohort. Access also needs an active link to the
+    cohort's partner: facilitators only run cohorts for partners they are linked to."""
     if not user.is_authenticated or not user.is_approved_facilitator:
+        return None
+    if not PartnerFacilitator.objects.filter(partner_id=cohort.partner_id, facilitator_user=user, status="active").exists():
         return None
     return CohortFacilitator.objects.filter(cohort=cohort, facilitator_user=user, ended_at__isnull=True).first()
 
@@ -27,8 +32,10 @@ def is_lead(user, cohort) -> bool:
 def facilitator_cohorts(user):
     if not user.is_authenticated or not user.is_approved_facilitator:
         return Cohort.objects.none()
+    linked_partners = PartnerFacilitator.objects.filter(facilitator_user=user, status="active").values("partner_id")
     return Cohort.objects.filter(
-        facilitator_assignments__facilitator_user=user, facilitator_assignments__ended_at__isnull=True
+        facilitator_assignments__facilitator_user=user, facilitator_assignments__ended_at__isnull=True,
+        partner_id__in=linked_partners,
     ).distinct()
 
 

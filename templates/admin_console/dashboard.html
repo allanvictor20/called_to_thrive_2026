@@ -15,6 +15,17 @@
 </div>
 {% endif %}
 
+{% if needing_lead %}
+<section class="card card-warn">
+  <div class="card-head"><h2><span class="ci ci-orange"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Cohorts that need a new lead</h2><span class="badge badge-red">{{ needing_lead|length }}</span></div>
+  <p class="card-sub">Their lead was suspended, is no longer approved, or was unlinked from the partner, so nobody can run these cohorts until you assign a new lead.</p>
+  <ul class="item-list">{% for c in needing_lead %}<li>
+    <span class="il-main"><span class="il-title">{{ c.name }}</span><span class="il-meta">{{ c.partner.name }}</span></span>
+    <span class="il-actions"><a class="btn btn-small" href="{% url 'admin_console:cohort' c.pk %}">Assign a lead</a></span>
+  </li>{% endfor %}</ul>
+</section>
+{% endif %}
+
 {% include "admin_console/_stats.html" %}
 
 <section class="card">

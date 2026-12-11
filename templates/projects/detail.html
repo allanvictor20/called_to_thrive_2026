@@ -118,13 +118,13 @@
 
 <aside class="stack">
   <section class="card">
-    <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Team <span class="badge">{{ members|length }}</span></h2>{% if is_facilitator and available and project.stage != "completed" %}<button type="button" class="btn btn-small btn-secondary" data-dialog-open="add-member"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add</button>{% endif %}</div>
+    <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Team <span class="badge">{{ members|length }}</span></h2>{% if is_facilitator and available and project.stage != "completed" and project.stage != "cancelled" %}<button type="button" class="btn btn-small btn-secondary" data-dialog-open="add-member"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add</button>{% endif %}</div>
     {% if members %}
     <ul class="item-list">
     {% for m in members %}
       <li>{% avatar m.enrollment.participant_user %}
         <span class="il-main"><span class="il-title">{{ m.enrollment.participant_user.full_name }}</span><span class="il-meta">{{ m.get_team_role_display }}</span></span>
-        {% if is_facilitator and project.stage != "completed" %}<form method="post" class="il-actions">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="member" value="{{ m.pk }}"><button class="btn btn-small btn-danger" aria-label="Remove {{ m.enrollment.participant_user.full_name }}">Remove</button></form>{% endif %}</li>
+        {% if is_facilitator and project.stage != "completed" and project.stage != "cancelled" %}<form method="post" class="il-actions">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="member" value="{{ m.pk }}"><button class="btn btn-small btn-danger" aria-label="Remove {{ m.enrollment.participant_user.full_name }}">Remove</button></form>{% endif %}</li>
     {% endfor %}
     </ul>
     {% else %}<p class="muted small" style="margin:0">No members yet.</p>{% endif %}
@@ -195,7 +195,7 @@
   </form>
 </dialog>
 {% endif %}
-{% if is_facilitator and available and project.stage != "completed" %}
+{% if is_facilitator and available and project.stage != "completed" and project.stage != "cancelled" %}
 <dialog class="modal" id="add-member" aria-labelledby="add-member-title">
   <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="add_member">
     <header class="modal-head"><div><h2 id="add-member-title">Add a team member</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>

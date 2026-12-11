@@ -31,7 +31,7 @@
       {% else %}
         <h2 id="next-h">No session scheduled</h2>
         <p>Schedule the next gathering so participants see it on their journey page.</p>
-        <a class="btn btn-accent" href="{% url 'facilitator:session_create' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Schedule a session</a>
+        {% if cohort.status == "planned" or cohort.status == "active" %}<a class="btn btn-accent" href="{% url 'facilitator:session_create' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Schedule a session</a>{% endif %}
       {% endif %}
     </div>
     <div class="ring" style="--p:{{ dash.summary.lesson_completion_rate|default:0 }}" role="img" aria-label="{{ dash.summary.lesson_completion_rate|default:0 }}% of lessons completed across the group"><span>{{ dash.summary.lesson_completion_rate|default:0|floatformat:0 }}%<small>lessons</small></span></div>

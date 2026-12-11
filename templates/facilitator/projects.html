@@ -5,7 +5,7 @@
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
 <div class="page-head"><div><p class="eyebrow">Serve the community</p><h1>Community projects</h1>
   <p class="muted" style="margin:0">One project for the whole cohort, or several team projects.</p></div>
-  <div class="ph-actions"><button type="button" class="btn" data-dialog-open="new-project"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Start a project</button></div></div>
+  {% if cohort.status == "planned" or cohort.status == "active" %}<div class="ph-actions"><button type="button" class="btn" data-dialog-open="new-project"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Start a project</button></div>{% endif %}</div>
 {% include "facilitator/_cohort_nav.html" %}
 <div class="card-grid">
 {% for p in projects %}

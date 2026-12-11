@@ -5,6 +5,7 @@
 <a class="crumb" href="{% if session %}{% url 'facilitator:attendance' session.pk %}{% else %}{% url 'facilitator:cohort' cohort.pk %}{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {% if session %}{{ session.title }}{% else %}{{ cohort.name }}{% endif %}</a>
 <p class="eyebrow">{{ cohort.name }}</p>
 <h1>{% if session %}Edit session{% else %}Schedule a session{% endif %}</h1>
+{% if cohort.status != "planned" and cohort.status != "active" %}<div class="alert alert-warning" role="status">This cohort is {{ cohort.get_status_display|lower }}. Sessions can only be scheduled while a cohort is planned or active.</div>{% endif %}
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
 <form method="post" class="card form-card" novalidate>{% csrf_token %}
   <p class="form-note">Fields marked <span class="req">*</span> are required.</p>

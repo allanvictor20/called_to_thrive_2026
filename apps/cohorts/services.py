@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import re
 import secrets
 from datetime import date, datetime
@@ -16,6 +17,7 @@ from apps.programme.models import District, Partner, PartnerFacilitator
 from .models import Attendance, Cohort, CohortFacilitator, CohortInvite, CohortStatusEvent, Enrollment, Session
 
 MEET_URL_RE = re.compile(r"^https://meet\.google\.com/[A-Za-z0-9][A-Za-z0-9\-]{2,}(?:\?[A-Za-z0-9=&_\-]*)?$")
+logger = logging.getLogger("ctt.cohorts")
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O/1/I/L confusion
 CODE_LENGTH = 12
 
@@ -121,9 +123,17 @@ def assign_facilitator(actor: User, cohort: Cohort, user: User, role: str) -> Co
     if role == "assistant" and current_lead is not None and current_lead.facilitator_user_id == user.pk:
         raise ValidationFailed("Assign a new lead first; a cohort always keeps one active lead.")
     if role == "lead":
-        CohortFacilitator.objects.filter(cohort=cohort, assignment_role="lead", ended_at__isnull=True).exclude(
+        for old in CohortFacilitator.objects.filter(cohort=cohort, assignment_role="lead", ended_at__isnull=True).exclude(
             facilitator_user=user
-        ).update(assignment_role="assistant")
+        ).select_related("facilitator_user"):
+            still_working = old.facilitator_user.is_approved_facilitator and PartnerFacilitator.objects.filter(
+                partner_id=cohort.partner_id, facilitator_user=old.facilitator_user, status="active"
+            ).exists()
+            if still_working:
+                old.assignment_role = "assistant"  # the previous lead stays on as an assistant
+            else:
+                old.ended_at = now  # a suspended or unlinked lead's role ends
+            old.save(update_fields=["assignment_role", "ended_at"])
     assignment, created = CohortFacilitator.objects.get_or_create(
         cohort=cohort, facilitator_user=user, defaults={"assignment_role": role}
     )
@@ -133,6 +143,34 @@ def assign_facilitator(actor: User, cohort: Cohort, user: User, role: str) -> Co
         assignment.assigned_at = now
         assignment.save()
     return assignment
+
+
+OPEN_STATUSES = ("planned", "active")
+
+
+def has_working_lead(cohort: Cohort) -> bool:
+    """True when the cohort's lead can actually act: approved and still linked to the cohort's partner."""
+    lead = cohort.lead
+    if lead is None or not lead.is_approved_facilitator:
+        return False
+    return PartnerFacilitator.objects.filter(partner_id=cohort.partner_id, facilitator_user=lead, status="active").exists()
+
+
+def cohorts_needing_lead(cohorts=None) -> list[Cohort]:
+    """Planned or active cohorts whose lead cannot act (suspended, no longer approved, or unlinked)."""
+    qs = cohorts if cohorts is not None else Cohort.objects.all()
+    qs = qs.filter(status__in=OPEN_STATUSES).select_related("partner")
+    return [c for c in qs if not has_working_lead(c)]
+
+
+def open_cohorts_led_by(user: User, partner: Partner | None = None):
+    qs = Cohort.objects.filter(
+        status__in=OPEN_STATUSES, facilitator_assignments__facilitator_user=user,
+        facilitator_assignments__assignment_role="lead", facilitator_assignments__ended_at__isnull=True,
+    )
+    if partner is not None:
+        qs = qs.filter(partner=partner)
+    return qs.distinct().order_by("name")
 
 
 @transaction.atomic
@@ -185,6 +223,8 @@ def change_cohort_status(actor: User, cohort: Cohort, to_status: str, *, reason:
             raise ValidationFailed("A reason is required to reopen a completed cohort.", fields={"reason": "Give a reason."})
     if to_status == Cohort.CANCELLED and not reason:
         raise ValidationFailed("A reason is required to cancel a cohort.", fields={"reason": "Give a reason."})
+    if to_status == Cohort.ACTIVE and not has_working_lead(cohort):
+        raise ValidationFailed("This cohort has no working lead. Assign a new lead before making it active.")
     previous = cohort.status
     cohort.status = to_status
     cohort.completed_at = timezone.now() if to_status == Cohort.COMPLETED else (None if to_status == Cohort.ACTIVE else cohort.completed_at)
@@ -240,14 +280,15 @@ def _find_invite(code: str, *, lock: bool = False) -> CohortInvite:
     return invite
 
 
-def _invite_problem(invite: CohortInvite) -> str | None:
+def _invite_problem(invite: CohortInvite, *, needs_seat: bool = True) -> str | None:
+    """Why this code cannot be used right now, or None. Rejoining does not need a new seat."""
     if invite.revoked_at is not None:
         return "This join code has been withdrawn. Ask your facilitator for a new one."
     if invite.expires_at is not None and invite.expires_at <= timezone.now():
         return "This join code has expired. Ask your facilitator for a new one."
     if invite.cohort.status not in {Cohort.PLANNED, Cohort.ACTIVE}:
         return "This cohort is no longer taking new participants."
-    if invite.max_uses is not None and invite.use_count >= invite.max_uses:
+    if needs_seat and invite.max_uses is not None and invite.use_count >= invite.max_uses:
         return "This cohort is full."
     return None
 
@@ -266,8 +307,11 @@ def preview_invite(user: User, code: str) -> dict:
         "lead_facilitator": lead.full_name if lead else None,
         "start_date": cohort.start_date.isoformat(),
         "delivery": cohort.get_default_meeting_type_display(),
-        "already_enrolled": existing is not None,
-        "problem": None if existing else _invite_problem(invite),
+        "already_enrolled": existing is not None and existing.status != Enrollment.WITHDRAWN,
+        "problem": (
+            None if existing and existing.status != Enrollment.WITHDRAWN
+            else _invite_problem(invite, needs_seat=existing is None)
+        ),
     }
 
 
@@ -286,7 +330,11 @@ def join_cohort(user: User, code: str) -> tuple[Enrollment, bool]:
             existing = Enrollment.objects.filter(cohort=invite.cohort, participant_user=user).first()
             if existing is not None:
                 if existing.status == Enrollment.WITHDRAWN:
-                    # Rejoining resumes the same enrollment and its earlier work.
+                    # Rejoining resumes the same enrollment and its earlier work, but only with a code
+                    # that still works, into a cohort that is still open. It does not use a new seat.
+                    problem = _invite_problem(invite, needs_seat=False)
+                    if problem:
+                        raise ValidationFailed(problem, code="invite_unavailable")
                     existing.status = Enrollment.ACTIVE
                     existing.withdrawn_at = None
                     existing.save(update_fields=["status", "withdrawn_at", "updated_at"])
@@ -338,6 +386,9 @@ def schedule_session(
     session: Session | None = None,
 ) -> Session:
     """FR11: physical needs venue; online needs a Meet link; hybrid needs both. Times entered in cohort local time."""
+    current_status = Cohort.objects.filter(pk=cohort.pk).values_list("status", flat=True).first()
+    if current_status not in OPEN_STATUSES:
+        raise ValidationFailed(f"This cohort is {current_status}. Sessions can only be scheduled in planned or active cohorts.")
     errors = {}
     starts_at = local_to_utc(cohort, starts_at) if starts_at else None
     ends_at = local_to_utc(cohort, ends_at) if ends_at else None
@@ -401,6 +452,8 @@ def record_attendance(actor: User, session: Session, statuses: dict, expected_re
     session = Session.objects.select_for_update().get(pk=session.pk)
     if session.status == Session.CANCELLED:
         raise ValidationFailed("Attendance cannot be recorded for a cancelled session.")
+    if session.status == Session.COMPLETED:
+        raise ValidationFailed("Attendance for this session is finalized. The lead can reopen it to make corrections.")
     if session.revision != int(expected_revision):
         raise Conflict("Attendance was changed by someone else. Reload to see the latest before saving.")
     eligible = {str(e.pk): e for e in eligible_enrollments(session)}
@@ -435,11 +488,33 @@ def finalize_session(actor: User, session: Session, expected_revision: int) -> S
         raise Conflict("Attendance changed since you reviewed it. Reload before finalizing.")
     if session.status == Session.CANCELLED:
         raise ValidationFailed("A cancelled session cannot be finalized.")
+    if session.status == Session.COMPLETED:
+        return session
     session.status = Session.COMPLETED
     session.attendance_finalized_at = timezone.now()
     session.conducted_by = session.conducted_by or actor
     session.revision += 1
     session.save(update_fields=["status", "attendance_finalized_at", "conducted_by", "revision", "updated_at"])
+    return session
+
+
+@transaction.atomic
+def reopen_attendance(actor: User, session: Session, reason: str) -> Session:
+    """Lead-only correction: unlock finalized attendance so it can be edited and finalized again."""
+    from .policies import is_lead
+
+    session = Session.objects.select_for_update().select_related("cohort").get(pk=session.pk)
+    if not (actor.is_admin or is_lead(actor, session.cohort)):
+        raise Forbidden("Only the lead facilitator can reopen finalized attendance.")
+    if session.status != Session.COMPLETED:
+        raise ValidationFailed("Only finalized attendance can be reopened.")
+    if not (reason or "").strip():
+        raise ValidationFailed("Give a reason for reopening attendance.", fields={"reason": "Give a reason."})
+    session.status = Session.SCHEDULED
+    session.attendance_finalized_at = None
+    session.revision += 1
+    session.save(update_fields=["status", "attendance_finalized_at", "revision", "updated_at"])
+    logger.info("attendance_reopened session=%s by=%s reason=%s", session.pk, actor.pk, reason.strip()[:200])
     return session
 
 

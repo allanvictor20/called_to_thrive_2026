@@ -23,6 +23,7 @@ def dashboard(request):
     rows = enrollment_rows(cohorts)
     return render(request, "admin_console/dashboard.html", {
         "summary": summarize(rows, cohorts),
+        "needing_lead": cohort_services.cohorts_needing_lead(),
         "pending": FacilitatorProfile.objects.filter(approval_status="pending").count(),
         "recent_cohorts": Cohort.objects.select_related("partner", "district").order_by("-created_at")[:8],
     })
@@ -38,6 +39,11 @@ def facilitators(request):
         try:
             account_services.set_facilitator_status(request.user, profile, request.POST.get("status", ""))
             messages.success(request, f"{profile.user.full_name}: {profile.get_approval_status_display().lower()}.")
+            if profile.approval_status != FacilitatorProfile.APPROVED:
+                leading = list(cohort_services.open_cohorts_led_by(profile.user))
+                if leading:
+                    names = ", ".join(c.name for c in leading)
+                    messages.warning(request, f"{profile.user.full_name} was the lead of {names}. Open each cohort under Overview and assign a new lead.")
         except DomainError as exc:
             messages.error(request, exc.message)
         back = request.POST.get("return_status", "")
@@ -142,10 +148,17 @@ def cohort_oversight(request, cohort_id):
         raise NotFound("Cohort not found.")
     if request.method == "POST":
         try:
-            cohort_services.change_cohort_status(
-                request.user, cohort, request.POST.get("to_status", ""), reason=request.POST.get("reason", ""), reviewed=request.POST.get("reviewed") == "1"
-            )
-            messages.success(request, "Cohort status updated.")
+            if request.POST.get("action") == "assign_lead":
+                new_lead = User.objects.filter(pk=request.POST.get("user")).first()
+                if new_lead is None:
+                    raise NotFound("Facilitator not found.")
+                cohort_services.assign_facilitator(request.user, cohort, new_lead, "lead")
+                messages.success(request, f"{new_lead.full_name} now leads this cohort.")
+            else:
+                cohort_services.change_cohort_status(
+                    request.user, cohort, request.POST.get("to_status", ""), reason=request.POST.get("reason", ""), reviewed=request.POST.get("reviewed") == "1"
+                )
+                messages.success(request, "Cohort status updated.")
         except DomainError as exc:
             messages.error(request, exc.message)
         return redirect("admin_console:cohort", cohort_id=cohort.pk)
@@ -156,4 +169,8 @@ def cohort_oversight(request, cohort_id):
         "facilitators": cohort.facilitator_assignments.filter(ended_at__isnull=True).select_related("facilitator_user"),
         "events": cohort.status_events.select_related("changed_by"),
         "photo_versions": account_services.photo_versions(r["participant_user_id"] for r in rows),
+        "has_working_lead": cohort_services.has_working_lead(cohort),
+        "lead_candidates": User.objects.filter(
+            facilitator_profile__approval_status="approved", affiliations__partner=cohort.partner, affiliations__status="active",
+        ).exclude(pk=getattr(cohort.lead, "pk", None)).order_by("full_name").distinct(),
     })

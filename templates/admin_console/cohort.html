@@ -6,8 +6,11 @@
 <header class="page-head">
   <div><p class="eyebrow">{{ cohort.partner.name }} · {{ cohort.district.name }}, {{ cohort.district.region.name }}</p><h1>{{ cohort.name }}</h1>
     <p class="ph-sub">{% status_badge cohort.status cohort.get_status_display %} · {{ cohort.curriculum_version.code }} · starts {{ cohort.start_date|date:"j M Y" }}</p></div>
-  {% if transitions %}<div class="ph-actions"><button type="button" class="btn btn-secondary" data-dialog-open="correct-status"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg> Correct the status</button></div>{% endif %}
+  {% if transitions or lead_candidates %}<div class="ph-actions">{% if lead_candidates %}<button type="button" class="btn btn-secondary" data-dialog-open="assign-lead"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg> Change lead</button>{% endif %}{% if transitions %}<button type="button" class="btn btn-secondary" data-dialog-open="correct-status"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg> Correct the status</button>{% endif %}</div>{% endif %}
 </header>
+{% if not has_working_lead and cohort.status == "planned" or not has_working_lead and cohort.status == "active" %}
+<div class="alert alert-warning alert-action" role="status"><span><b>This cohort has no working lead.</b> {% if cohort.lead %}{{ cohort.lead.full_name }} is suspended, no longer approved, or no longer linked to {{ cohort.partner.name }}.{% else %}Nobody is assigned as lead.{% endif %} Assign a new lead so the group can continue.</span>{% if lead_candidates %}<button type="button" class="btn btn-small" data-dialog-open="assign-lead">Assign a new lead</button>{% endif %}</div>
+{% endif %}
 {% include "admin_console/_stats.html" %}
 <p class="visibility"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Administrators see programme progress only. Personal reflections and answers are never shown here.</span></p>
 <div class="split">
@@ -43,6 +46,17 @@
       {% include "partials/field.html" with name="reason" label="Reason" type="textarea" hint="Recorded in the status history." %}
     </div>
     <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Change status</button></footer>
+  </form>
+</dialog>
+{% endif %}
+{% if lead_candidates %}
+<dialog class="modal" id="assign-lead" aria-labelledby="assign-lead-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="assign_lead">
+    <header class="modal-head"><div><h2 id="assign-lead-title">Assign a new lead</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <div class="field"><label for="nl">New lead</label><p class="hint">Approved facilitators linked to {{ cohort.partner.name }}. If the current lead can still act, they stay on as an assistant. A suspended or unlinked lead's role ends.</p><select id="nl" name="user">{% for u in lead_candidates %}<option value="{{ u.pk }}">{{ u.full_name }}</option>{% endfor %}</select></div>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Assign lead</button></footer>
   </form>
 </dialog>
 {% endif %}
