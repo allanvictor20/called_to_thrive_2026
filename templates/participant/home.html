@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Home{% endblock %}
 {% block content %}
 {% with first=cards.0 %}
@@ -28,7 +29,7 @@
 {% if cards %}
 <div class="row spread" style="margin-bottom:.85rem">
   <h2 style="margin:0">Your cohorts</h2>
-  <a class="btn btn-ghost btn-small" href="{% url 'cohorts:join' %}">+ Join another cohort</a>
+  <a class="btn btn-secondary btn-small" href="{% url 'cohorts:join' %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Join another cohort</a>
 </div>
 {% endif %}
 
@@ -37,7 +38,7 @@
     <div class="cc-body">
       <div>
         <div class="row" style="gap:.4rem .6rem;margin-bottom:.2rem">
-          <span class="badge {% if card.enrollment.status == 'completed' %}badge-done{% elif card.enrollment.status == 'withdrawn' %}badge-red{% else %}badge-teal{% endif %}">{{ card.enrollment.get_status_display }}</span>
+          {% status_badge card.enrollment.status card.enrollment.get_status_display %}
           <span class="small muted">{{ card.enrollment.cohort.partner.name }} · joined {{ card.enrollment.joined_at|date:"j M Y" }}</span>
         </div>
         <h2><a href="{% url 'participant:journey' card.enrollment.pk %}">{{ card.enrollment.cohort.name }}</a></h2>

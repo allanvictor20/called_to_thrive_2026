@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.accounts import services as account_services
 from apps.accounts.models import User
 from apps.core.errors import DomainError, NotFound, ValidationFailed
 from apps.core.utils import opt_date, opt_int
@@ -102,12 +103,7 @@ def cohort_detail(request, cohort_id):
         "cohort": cohort,
         "dash": dash,
         # What the facilitator should do next: the coming session, and past sessions still waiting for attendance.
-        # Report rows carry ids as strings; keyed the same way for the avatar_by_id tag.
-        "photo_versions": {
-            str(pk): ts for pk, ts in User.objects.filter(
-                pk__in=[r["participant_user_id"] for r in dash["rows"]], photo_updated_at__isnull=False,
-            ).values_list("pk", "photo_updated_at")
-        },
+        "photo_versions": account_services.photo_versions(r["participant_user_id"] for r in dash["rows"]),
         "next_session": next((s for s in sessions if s.status == Session.SCHEDULED and s.starts_at >= now), None),
         "needs_attendance": [s for s in sessions if s.status == Session.SCHEDULED and s.starts_at < now],
         "is_lead": is_lead(request.user, cohort),

@@ -15,7 +15,7 @@
       <div class="list-inputs">
       {% range_list f.count as idxs %}{% for i in idxs %}
         <div class="list-row"><span class="num" aria-hidden="true">{{ forloop.counter }}</span>
-          <label for="{{ fid }}-{{ i }}" style="position:absolute;left:-999px">{{ f.label }} — item {{ forloop.counter }}</label>
+          <label for="{{ fid }}-{{ i }}" class="visually-hidden">{{ f.label }} — item {{ forloop.counter }}</label>
           <input type="text" id="{{ fid }}-{{ i }}" name="f__{{ f.key }}__{{ i }}" value="{{ val|index:i|str_ }}" {% if disabled %}readonly{% endif %}></div>
       {% endfor %}
       </div>

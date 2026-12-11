@@ -44,7 +44,10 @@ def facilitators(request):
     profiles = FacilitatorProfile.objects.select_related("user", "approved_by").order_by("-created_at")
     if status != "all":
         profiles = profiles.filter(approval_status=status)
-    return render(request, "admin_console/facilitators.html", {"profiles": profiles.prefetch_related("user__affiliations__partner"), "status": status})
+    filters = [("pending", "Waiting for review"), ("approved", "Approved"), ("suspended", "Suspended"), ("rejected", "Rejected"), ("all", "All")]
+    return render(request, "admin_console/facilitators.html", {
+        "profiles": profiles.prefetch_related("user__affiliations__partner"), "status": status, "filters": filters,
+    })
 
 
 @login_required
@@ -147,4 +150,5 @@ def cohort_oversight(request, cohort_id):
         "transitions": sorted(Cohort.TRANSITIONS.get(cohort.status, set())),
         "facilitators": cohort.facilitator_assignments.filter(ended_at__isnull=True).select_related("facilitator_user"),
         "events": cohort.status_events.select_related("changed_by"),
+        "photo_versions": account_services.photo_versions(r["participant_user_id"] for r in rows),
     })

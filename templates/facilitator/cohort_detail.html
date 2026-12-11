@@ -3,10 +3,10 @@
 {% block title %}{{ cohort.name }}{% endblock %}
 {% block content %}
 <a class="crumb" href="{% url 'facilitator:cohorts' %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> My cohorts</a>
-<div class="page-head">
+<header class="page-head">
   <div><p class="eyebrow">{{ cohort.partner.name }} · {{ cohort.district.name }}</p><h1>{{ cohort.name }}</h1>
-  <p class="muted small">{{ cohort.get_status_display }} · {{ cohort.curriculum_version.code }} · starts {{ cohort.start_date|date:"j M Y" }}{% if is_lead %} · you are the lead{% endif %}</p></div>
-</div>
+  <p class="ph-sub">{% status_badge cohort.status cohort.get_status_display %} · {{ cohort.curriculum_version.code }} · starts {{ cohort.start_date|date:"j M Y" }}{% if is_lead %} · you are the lead{% endif %}</p></div>
+</header>
 {% include "facilitator/_cohort_nav.html" %}
 
 {% for s in needs_attendance %}
@@ -31,7 +31,7 @@
       {% else %}
         <h2 id="next-h">No session scheduled</h2>
         <p>Schedule the next gathering so participants see it on their journey page.</p>
-        <a class="btn btn-accent" href="{% url 'facilitator:session_create' cohort.pk %}">+ Schedule a session</a>
+        <a class="btn btn-accent" href="{% url 'facilitator:session_create' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Schedule a session</a>
       {% endif %}
     </div>
     <div class="ring" style="--p:{{ dash.summary.lesson_completion_rate|default:0 }}" role="img" aria-label="{{ dash.summary.lesson_completion_rate|default:0 }}% of lessons completed across the group"><span>{{ dash.summary.lesson_completion_rate|default:0|floatformat:0 }}%<small>lessons</small></span></div>
@@ -90,13 +90,13 @@
   </section>
 
   <section class="card">
-    <div class="row spread" style="margin-bottom:.75rem"><h2 class="section-title" style="margin:0"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg> Sessions</h2><a class="btn btn-small" href="{% url 'facilitator:session_create' cohort.pk %}">+ Schedule</a></div>
+    <div class="row spread" style="margin-bottom:.75rem"><h2 class="section-title" style="margin:0"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg> Sessions</h2><a class="btn btn-small btn-secondary" href="{% url 'facilitator:session_create' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Schedule</a></div>
     <ul class="session-list">
     {% for s in sessions %}
       <li><a href="{% url 'facilitator:attendance' s.pk %}">
         <span class="date-chip" aria-hidden="true"><small>{{ s.starts_at|date:"M" }}</small><b>{{ s.starts_at|date:"j" }}</b></span>
         <span class="sl-main"><b>{{ s.title }}</b><span class="small muted">{{ s.starts_at|date:"D, g:i A" }}{% if s.lesson %} · Lesson {{ s.lesson.lesson_number }}{% endif %}</span></span>
-        <span class="badge {% if s.status == 'completed' %}badge-done{% elif s.status == 'cancelled' %}badge-red{% elif s in needs_attendance %}badge-progress{% else %}badge-teal{% endif %}">{% if s in needs_attendance %}Needs attendance{% else %}{{ s.get_status_display }}{% endif %}</span>
+        {% if s in needs_attendance %}{% status_badge "pending" "Needs attendance" %}{% else %}{% status_badge s.status s.get_status_display %}{% endif %}
       </a></li>
     {% empty %}<li class="muted small">No sessions yet.</li>{% endfor %}
     </ul>
@@ -104,12 +104,14 @@
 
   <section class="card">
     <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg> Projects</h2>
-    <ul class="plain-list">{% for p in projects %}<li><a href="{% url 'projects:detail' p.pk %}">{{ p.name }}</a> <span class="badge">{{ p.get_stage_display }}</span></li>{% empty %}<li class="muted small">No teams yet. <a href="{% url 'facilitator:projects' cohort.pk %}">Set up project teams</a></li>{% endfor %}</ul>
+    {% if projects %}
+    <ul class="item-list">{% for p in projects %}<li><span class="il-main"><span class="il-title"><a href="{% url 'projects:detail' p.pk %}">{{ p.name }}</a></span></span>{% status_badge p.stage p.get_stage_display %}</li>{% endfor %}</ul>
+    {% else %}<p class="muted small">No project teams yet.</p><a class="btn btn-small btn-secondary" href="{% url 'facilitator:projects' cohort.pk %}">Set up projects</a>{% endif %}
   </section>
 
   <section class="card">
     <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg> Facilitators</h2>
-    <ul class="plain-list">{% for a in facilitators %}<li>{{ a.facilitator_user.full_name }} <span class="badge {% if a.assignment_role == 'lead' %}badge-teal{% endif %}">{{ a.assignment_role|capfirst }}</span></li>{% endfor %}</ul>
+    <ul class="item-list">{% for a in facilitators %}<li>{% avatar a.facilitator_user %}<span class="il-main"><span class="il-title">{{ a.facilitator_user.full_name }}</span></span>{% status_badge a.assignment_role a.get_assignment_role_display %}</li>{% endfor %}</ul>
   </section>
 
   <details class="card">

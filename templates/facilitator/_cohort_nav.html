@@ -1,9 +1,12 @@
-<nav class="row small" aria-label="Cohort sections" style="margin:-.5rem 0 1.5rem">
-  <a class="btn btn-small btn-secondary"{% if request.resolver_match.url_name == "cohort" %} aria-current="page"{% endif %} href="{% url 'facilitator:cohort' cohort.pk %}">Overview</a>
-  <a class="btn btn-small btn-secondary"{% if request.resolver_match.url_name == "lesson_guide" %} aria-current="page"{% endif %} href="{% url 'facilitator:lesson_guide' cohort.pk cohort.current_lesson.lesson_number|default:1 %}">Lesson guide</a>
-  <a class="btn btn-small btn-secondary"{% if request.resolver_match.url_name == "session_create" %} aria-current="page"{% endif %} href="{% url 'facilitator:session_create' cohort.pk %}">+ Session</a>
-  <a class="btn btn-small btn-secondary"{% if request.resolver_match.url_name == "projects" %} aria-current="page"{% endif %} href="{% url 'facilitator:projects' cohort.pk %}">Projects</a>
-  <a class="btn btn-small btn-secondary"{% if request.resolver_match.url_name == "invites" %} aria-current="page"{% endif %} href="{% url 'facilitator:invites' cohort.pk %}">Join codes</a>
-  <a class="btn btn-small btn-secondary"{% if request.resolver_match.url_name == "completion" %} aria-current="page"{% endif %} href="{% url 'facilitator:completion' cohort.pk %}">Completion</a>
-  <a class="btn btn-small btn-secondary"{% if request.resolver_match.url_name == "facilitators" %} aria-current="page"{% endif %} href="{% url 'facilitator:facilitators' cohort.pk %}">Facilitators</a>
+{% comment %}Cohort sections as tabs. Shown on phones only: on computers the sidebar lists the same sections.{% endcomment %}
+{% with u=request.resolver_match.url_name %}
+<nav class="tabs cohort-tabs" aria-label="Cohort sections">
+  <a class="tab" href="{% url 'facilitator:cohort' cohort.pk %}" {% if u == "cohort" %}aria-current="page"{% endif %}>Overview</a>
+  <a class="tab" href="{% url 'facilitator:lesson_guide' cohort.pk cohort.current_lesson.lesson_number|default:1 %}" {% if u == "lesson_guide" %}aria-current="page"{% endif %}>Lesson guide</a>
+  <a class="tab" href="{% url 'facilitator:session_create' cohort.pk %}" {% if u == "session_create" %}aria-current="page"{% endif %}>Schedule</a>
+  <a class="tab" href="{% url 'facilitator:projects' cohort.pk %}" {% if u == "projects" %}aria-current="page"{% endif %}>Projects</a>
+  <a class="tab" href="{% url 'facilitator:invites' cohort.pk %}" {% if u == "invites" %}aria-current="page"{% endif %}>Join codes</a>
+  <a class="tab" href="{% url 'facilitator:completion' cohort.pk %}" {% if u == "completion" %}aria-current="page"{% endif %}>Completion</a>
+  <a class="tab" href="{% url 'facilitator:facilitators' cohort.pk %}" {% if u == "facilitators" %}aria-current="page"{% endif %}>Facilitators</a>
 </nav>
+{% endwith %}

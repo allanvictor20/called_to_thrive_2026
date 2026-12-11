@@ -72,3 +72,29 @@ def avatar(user, extra_class=""):
 def avatar_by_id(user_id, name, versions, extra_class=""):
     """Like avatar, for report rows that carry an id and name instead of a User. versions: {user_id: photo_updated_at}."""
     return _avatar_html(user_id, name, (versions or {}).get(user_id), extra_class)
+
+
+# One colour per meaning, used for every status in the app (cohorts, enrollments, sessions, projects, facilitators...).
+_STATUS_TONES = {
+    "done": {"completed", "approved", "present", "done", "confirmed", "submitted"},
+    "active": {"active", "scheduled", "ready", "lead"},
+    "warn": {"pending", "planned", "doing", "in_progress", "draft", "problem", "idea", "team", "planning",
+             "implementation", "evaluation", "excused", "returned", "not_yet"},
+    "bad": {"cancelled", "withdrawn", "rejected", "suspended", "absent", "revoked", "withdrawn_code"},
+}
+_TONE_CLASS = {"done": "badge-done", "active": "badge-teal", "warn": "badge-progress", "bad": "badge-red"}
+
+
+@register.simple_tag
+def status_badge(code, label=None):
+    """{% status_badge cohort.status cohort.get_status_display %}: the same pill and colour for a status everywhere."""
+    code = (code or "").lower()
+    tone = next((t for t, codes in _STATUS_TONES.items() if code in codes), None)
+    text = label or code.replace("_", " ").capitalize() or "—"
+    return format_html('<span class="badge {}">{}</span>', _TONE_CLASS.get(tone, ""), text)
+
+
+@register.inclusion_tag("partials/empty_state.html")
+def empty_state(icon, title, text="", action_url="", action_label=""):
+    """A friendly placeholder for an empty list: icon, short title, one line of help, optional button."""
+    return {"icon": icon, "title": title, "text": text, "action_url": action_url, "action_label": action_label}

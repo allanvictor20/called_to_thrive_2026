@@ -1,17 +1,36 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Partners{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">Administrator</p><h1>Partners</h1></div></div>
-<div class="table-wrap"><table class="data stack-mobile"><thead><tr><th>Partner</th><th>Type</th><th>District</th><th class="num-cell">Facilitators</th><th class="num-cell">Cohorts</th><th>Status</th></tr></thead><tbody>
-{% for p in partners %}<tr><td data-label="Partner"><a href="{% url 'admin_console:partner' p.pk %}">{{ p.name }}</a></td><td data-label="Type">{{ p.get_organisation_type_display }}</td><td data-label="District">{{ p.district.name|default:"—" }}</td><td data-label="Facilitators" class="num-cell">{{ p.n_facilitators }}</td><td data-label="Cohorts" class="num-cell">{{ p.n_cohorts }}</td><td data-label="Status">{{ p.get_status_display }}</td></tr>
-{% empty %}<tr><td colspan="6" class="empty">No partners yet.</td></tr>{% endfor %}
-</tbody></table></div>
-{% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-<form method="post" class="card" novalidate>{% csrf_token %}
-  <h2>Add a partner</h2>
-  {% include "partials/field.html" with name="name" label="Name" value=data.name required=True %}
-  <div class="field{% if errors.organisation_type %} has-error{% endif %}"><label for="ot">Type *</label><select id="ot" name="organisation_type"><option value="">— Choose —</option><option value="church">Church</option><option value="school">School</option><option value="ministry">Ministry</option><option value="other">Other</option></select>{% if errors.organisation_type %}<p class="error-text">{{ errors.organisation_type }}</p>{% endif %}</div>
-  <div class="field"><label for="pd">Headquarters district (optional)</label><select id="pd" name="district"><option value="">—</option>{% for d in districts %}<option value="{{ d.pk }}">{{ d.name }} ({{ d.region.name }})</option>{% endfor %}</select></div>
-  <button class="btn">Add partner</button>
-</form>
+<header class="page-head">
+  <div><p class="eyebrow">OneHope administrator</p><h1>Partners</h1>
+    <p class="ph-sub">Churches, schools and ministries that host cohorts. Facilitators can only run cohorts for partners they are linked to.</p></div>
+  <div class="ph-actions"><a class="btn" href="#add-partner"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add a partner</a></div>
+</header>
+<div class="with-aside">
+<section>
+  {% if partners %}
+  <ul class="item-list">
+  {% for p in partners %}
+    <li>
+      <span class="il-icon" aria-hidden="true"><svg class="i"><use href="#i-building"/></svg></span>
+      <span class="il-main"><span class="il-title"><a href="{% url 'admin_console:partner' p.pk %}">{{ p.name }}</a></span>
+        <span class="il-meta">{{ p.get_organisation_type_display }} · {{ p.district.name|default:"No HQ district" }} · {{ p.n_facilitators }} facilitator{{ p.n_facilitators|pluralize }} · {{ p.n_cohorts }} cohort{{ p.n_cohorts|pluralize }}</span></span>
+      <span class="il-actions">{% status_badge p.status p.get_status_display %}<a class="btn btn-small btn-secondary" href="{% url 'admin_console:partner' p.pk %}">Manage</a></span>
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}<div class="card">{% empty_state "building" "No partners yet" "Add the first church, school or ministry." %}</div>{% endif %}
+</section>
+<aside>
+  <form method="post" class="card" id="add-partner" novalidate>{% csrf_token %}
+    <div class="card-head"><h2><span class="ci ci-orange"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span>Add a partner</h2></div>
+    {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
+    {% include "partials/field.html" with name="name" label="Name" value=data.name required=True errors=errors %}
+    <div class="field{% if errors.organisation_type %} has-error{% endif %}"><label for="ot">Type *</label><select id="ot" name="organisation_type"><option value="">— Choose —</option><option value="church" {% if data.organisation_type == "church" %}selected{% endif %}>Church</option><option value="school" {% if data.organisation_type == "school" %}selected{% endif %}>School</option><option value="ministry" {% if data.organisation_type == "ministry" %}selected{% endif %}>Ministry</option><option value="other" {% if data.organisation_type == "other" %}selected{% endif %}>Other</option></select>{% if errors.organisation_type %}<p class="error-text">{{ errors.organisation_type }}</p>{% endif %}</div>
+    <div class="field"><label for="pd">Headquarters district (optional)</label><select id="pd" name="district"><option value="">—</option>{% for d in districts %}<option value="{{ d.pk }}" {% if data.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }} ({{ d.region.name }})</option>{% endfor %}</select></div>
+    <div class="form-actions"><button class="btn btn-block">Add partner</button></div>
+  </form>
+</aside>
+</div>
 {% endblock %}

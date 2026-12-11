@@ -63,7 +63,7 @@
     <p class="note-muted"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg> <span>{% if it.complete %}Your facilitator confirmed you took part in this discussion.{% else %}Talk this through together in your session. Your facilitator confirms participation — nothing to write here.{% endif %}</span></p>
 
   {% elif it.obj.completion_method == "assessment" %}
-    <div class="activity"><a class="btn btn-teal" href="{% url 'participant:quiz' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> {% if it.complete %}See my quiz results{% else %}Take the quiz{% endif %}</a></div>
+    <div class="activity"><a class="btn" href="{% url 'participant:quiz' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> {% if it.complete %}See my quiz results{% else %}Take the quiz{% endif %}</a></div>
 
   {% elif it.obj.completion_method == "project_milestone" %}
     <p class="note-muted"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg> <span>{% if it.complete %}Done — recorded on your team's project page.{% else %}This is completed through your team's Project page.{% endif %}</span></p>

@@ -1,22 +1,44 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}{{ cohort.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">{{ cohort.partner.name }} · {{ cohort.district.name }}, {{ cohort.district.region.name }}</p><h1>{{ cohort.name }}</h1>
-<p class="muted small">{{ cohort.get_status_display }} · {{ cohort.curriculum_version.code }} · starts {{ cohort.start_date|date:"j M Y" }} · Facilitators: {% for a in facilitators %}{{ a.facilitator_user.full_name }} ({{ a.assignment_role }}){% if not forloop.last %}, {% endif %}{% endfor %}</p></div></div>
+<a class="crumb" href="{% url 'admin_console:dashboard' %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Programme overview</a>
+<header class="page-head">
+  <div><p class="eyebrow">{{ cohort.partner.name }} · {{ cohort.district.name }}, {{ cohort.district.region.name }}</p><h1>{{ cohort.name }}</h1>
+    <p class="ph-sub">{% status_badge cohort.status cohort.get_status_display %} · {{ cohort.curriculum_version.code }} · starts {{ cohort.start_date|date:"j M Y" }}</p></div>
+</header>
 {% include "admin_console/_stats.html" %}
-<p class="alert alert-info small">Administrators see programme state only. Personal reflections and answers are not shown here.</p>
-<div class="table-wrap"><table class="data stack-mobile"><thead><tr><th>Participant</th><th>Status</th><th class="num-cell">Lessons</th><th class="num-cell">Present</th><th>Project</th></tr></thead><tbody>
-{% for r in rows %}<tr><td data-label="Participant">{{ r.participant_name }}</td><td data-label="Status">{{ r.enrollment_status|capfirst }}{% if r.programme_override %} (exception){% endif %}</td><td data-label="Lessons" class="num-cell">{{ r.lessons_completed }}/{{ r.lessons_total }}</td><td data-label="Present" class="num-cell">{{ r.attendance_present }}/{{ r.finalized_sessions_eligible }}</td><td data-label="Project">{% if r.project_completed %}Confirmed{% elif r.in_project %}In a team{% else %}—{% endif %}</td></tr>
-{% empty %}<tr><td colspan="5" class="empty">No enrollments.</td></tr>{% endfor %}
-</tbody></table></div>
-{% if transitions %}
-<form method="post" class="card">{% csrf_token %}
-  <h2>Authorized status correction</h2>
-  <div class="field"><label for="ts">Change to</label><select id="ts" name="to_status">{% for t in transitions %}<option value="{{ t }}">{{ t|capfirst }}</option>{% endfor %}</select></div>
-  <label class="choice"><input type="checkbox" name="reviewed" value="1"> <span>I reviewed participant eligibility</span></label>
-  {% include "partials/field.html" with name="reason" label="Reason (recorded in the history)" type="textarea" %}
-  <button class="btn btn-secondary">Apply</button>
-</form>
-{% endif %}
-<section class="card"><h2>Status history</h2><ul class="small">{% for ev in events %}<li>{{ ev.created_at|date:"j M Y H:i" }}: {{ ev.from_status|default:"—" }} → <b>{{ ev.to_status }}</b> by {{ ev.changed_by.full_name }}{% if ev.reason %} — {{ ev.reason }}{% endif %}</li>{% endfor %}</ul></section>
+<p class="visibility"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Administrators see programme progress only. Personal reflections and answers are never shown here.</span></p>
+<div class="split">
+<section class="card">
+  <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Participants</h2></div>
+  {% if rows %}
+  <ul class="item-list">
+  {% for r in rows %}<li>
+    {% avatar_by_id r.participant_user_id r.participant_name photo_versions %}
+    <span class="il-main"><span class="il-title">{{ r.participant_name }}{% if r.programme_override %} <span class="badge badge-progress">By exception</span>{% endif %}</span>
+      <span class="progress" aria-hidden="true" style="height:6px"><span style="width:{{ r.lessons_completed|pct:r.lessons_total }}%"></span></span>
+      <span class="il-meta">{{ r.lessons_completed }}/{{ r.lessons_total }} lessons · {{ r.attendance_present }}/{{ r.finalized_sessions_eligible }} present · {% if r.project_completed %}project confirmed{% elif r.in_project %}in a team{% else %}no team yet{% endif %}</span></span>
+    <span class="il-actions">{% status_badge r.enrollment_status %}</span>
+  </li>{% endfor %}
+  </ul>
+  {% else %}{% empty_state "users" "No participants yet" %}{% endif %}
+</section>
+<aside class="stack">
+  <section class="card">
+    <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Facilitators</h2></div>
+    <ul class="item-list">{% for a in facilitators %}<li>{% avatar a.facilitator_user %}<span class="il-main"><span class="il-title">{{ a.facilitator_user.full_name }}</span></span>{% status_badge a.assignment_role a.get_assignment_role_display %}</li>{% endfor %}</ul>
+  </section>
+  {% if transitions %}
+  <form method="post" class="card">{% csrf_token %}
+    <div class="card-head"><h2><span class="ci ci-orange"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg></span>Correct the status</h2></div>
+    <div class="field"><label for="ts">Change to</label><select id="ts" name="to_status">{% for t in transitions %}<option value="{{ t }}">{{ t|capfirst }}</option>{% endfor %}</select></div>
+    <label class="choice"><input type="checkbox" name="reviewed" value="1"> <span>I reviewed participant eligibility</span></label>
+    {% include "partials/field.html" with name="reason" label="Reason (recorded in the history)" type="textarea" %}
+    <button class="btn btn-block">Change status</button>
+  </form>
+  {% endif %}
+  <details class="card"><summary>Status history</summary><ul class="small" style="margin-top:.6rem">{% for ev in events %}<li>{{ ev.created_at|date:"j M Y H:i" }}: {{ ev.from_status|default:"—" }} → <b>{{ ev.to_status }}</b> by {{ ev.changed_by.full_name }}{% if ev.reason %} — {{ ev.reason }}{% endif %}</li>{% endfor %}</ul></details>
+</aside>
+</div>
 {% endblock %}

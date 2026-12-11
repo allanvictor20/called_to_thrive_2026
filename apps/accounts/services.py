@@ -255,3 +255,11 @@ def remove_profile_photo(user: User) -> None:
     ProfilePhoto.objects.filter(user=user).delete()
     user.photo_updated_at = None
     user.save(update_fields=["photo_updated_at", "updated_at"])
+
+
+def photo_versions(user_ids) -> dict[str, object]:
+    """{user id as text: photo_updated_at} for the given users who have a photo — for the avatar_by_id tag."""
+    return {
+        str(pk): ts
+        for pk, ts in User.objects.filter(pk__in=list(user_ids), photo_updated_at__isnull=False).values_list("pk", "photo_updated_at")
+    }

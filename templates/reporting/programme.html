@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Programme reports{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">Administrator</p><h1>Programme reports</h1></div>
-  <a class="btn btn-teal" href="{% url 'reporting:export' %}?{{ query }}">Download CSV</a></div>
+<header class="page-head">
+  <div><p class="eyebrow">OneHope administrator</p><h1>Programme reports</h1>
+    <p class="ph-sub">Filter the figures, then download them as a spreadsheet (CSV) if you need them elsewhere.</p></div>
+  <div class="ph-actions"><a class="btn btn-secondary" href="{% url 'reporting:export' %}?{{ query }}">Download CSV</a></div>
+</header>
 <form method="get" class="card">
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
+  <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg></span>Filters</h2></div>
+  <div class="form-grid">
     <div class="field"><label for="year">Intake year</label><select id="year" name="year"><option value="">All</option>{% for y in years %}<option value="{{ y }}" {% if filters.year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
     <div class="field"><label for="region">Region</label><select id="region" name="region"><option value="">All</option>{% for r in regions %}<option value="{{ r.pk }}" {% if filters.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="district">District</label><select id="district" name="district"><option value="">All</option>{% for d in districts %}<option value="{{ d.pk }}" {% if filters.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
@@ -14,16 +18,16 @@
     <div class="field"><label for="cf">Completed from</label><input id="cf" type="date" name="completed_from" value="{{ filters.completed_from|date:'Y-m-d' }}"></div>
     <div class="field"><label for="ct">Completed to</label><input id="ct" type="date" name="completed_to" value="{{ filters.completed_to|date:'Y-m-d' }}"></div>
   </div>
-  <div class="row"><button class="btn">Apply filters</button><a class="btn btn-secondary" href="{% url 'reporting:programme' %}">Clear</a></div>
+  <div class="form-actions" style="margin-top:.25rem"><button class="btn">Apply filters</button><a class="btn btn-secondary" href="{% url 'reporting:programme' %}">Clear filters</a></div>
 </form>
 {% include "admin_console/_stats.html" %}
 {% if summary.completed_in_period is not None %}<p class="alert alert-info">Completed within the selected completion period: <b>{{ summary.completed_in_period }}</b> (cohorts still filtered by intake year if one is set).</p>{% endif %}
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
-<section><h2>By region</h2>{% include "reporting/_breakdown.html" with data=by_region %}</section>
-<section><h2>By district</h2>{% include "reporting/_breakdown.html" with data=by_district %}</section>
-<section><h2>By partner</h2>{% include "reporting/_breakdown.html" with data=by_partner %}</section>
-<section><h2>By cohort</h2>{% include "reporting/_breakdown.html" with data=by_cohort %}</section>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));margin-bottom:1rem">
+<section class="card"><div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></span>By region</h2></div>{% include "reporting/_breakdown.html" with data=by_region %}</section>
+<section class="card"><div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg></span>By district</h2></div>{% include "reporting/_breakdown.html" with data=by_district %}</section>
+<section class="card"><div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-building"/></svg></span>By partner</h2></div>{% include "reporting/_breakdown.html" with data=by_partner %}</section>
+<section class="card"><div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg></span>By cohort</h2></div>{% include "reporting/_breakdown.html" with data=by_cohort %}</section>
 </div>
-<details class="card"><summary>How each figure is calculated</summary><dl>{% for k, v in definitions.items %}<dt style="font-weight:700;margin-top:.5rem">{{ k|cut:"_"|capfirst }}</dt><dd style="margin:0">{{ v }}</dd>{% endfor %}</dl>
+<details class="card"><summary>How each figure is calculated</summary><dl>{% for k, v in definitions.items %}<dt style="font-weight:600;margin-top:.6rem">{{ k|cut:"_"|capfirst }}</dt><dd style="margin:0">{{ v }}</dd>{% endfor %}</dl>
 <p class="small muted">CSV export contains programme state only — never reflections, answers or quiz scores. Cells that start with = + - @ are prefixed so spreadsheets do not run them as formulas.</p></details>
 {% endblock %}

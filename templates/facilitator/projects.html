@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Projects · {{ cohort.name }}{% endblock %}
 {% block content %}
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
@@ -9,8 +10,8 @@
 <div class="with-aside">
 <div class="grid" style="align-content:start">
 {% for p in projects %}
-  <a class="card card-teal" href="{% url 'projects:detail' p.pk %}" style="text-decoration:none;color:inherit">
-    <div class="row spread"><h2 style="margin:0;font-size:1.15rem">{{ p.name }}</h2><span class="badge badge-progress">{{ p.get_stage_display }}</span></div>
+  <a class="card card-link" href="{% url 'projects:detail' p.pk %}">
+    <div class="row spread"><h2 style="margin:0;font-size:1.15rem">{{ p.name }}</h2>{% status_badge p.stage p.get_stage_display %}</div>
     <p class="row small muted" style="margin:.5rem 0 0;gap:.4rem"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>{{ p.members.all|length }} member{{ p.members.all|length|pluralize }}</p>
   </a>
 {% empty %}<div class="card empty-state" style="grid-column:1/-1"><div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></div><h2>No projects yet</h2><p>When your group has picked a problem to solve in the community, start a project below.</p></div>{% endfor %}

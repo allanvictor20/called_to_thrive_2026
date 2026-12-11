@@ -1,14 +1,35 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Programme{% endblock %}
 {% block content %}
-<div class="page-head"><div><p class="eyebrow">OneHope administrator</p><h1>Programme overview</h1></div>
-  <div class="row"><a class="btn btn-secondary" href="{% url 'admin_console:geography' %}">Regions & districts</a><a class="btn" href="{% url 'reporting:programme' %}">Filtered reports</a></div></div>
-{% if pending %}<div class="alert alert-warning"><a href="{% url 'admin_console:facilitators' %}">{{ pending }} facilitator application(s)</a> waiting for review.</div>{% endif %}
+<header class="page-head">
+  <div><p class="eyebrow">OneHope administrator</p><h1>Programme overview</h1>
+    <p class="ph-sub">All cohorts, all time. Open Reports to filter by year, region, district, partner, facilitator or cohort.</p></div>
+  <div class="ph-actions"><a class="btn" href="{% url 'reporting:programme' %}"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg> Open reports</a></div>
+</header>
+
+{% if pending %}
+<div class="alert alert-warning row spread" style="gap:.5rem 1rem">
+  <span><b>{{ pending }} facilitator application{{ pending|pluralize }}</b> waiting for review.</span>
+  <a class="btn btn-small" href="{% url 'admin_console:facilitators' %}">Review applications</a>
+</div>
+{% endif %}
+
 {% include "admin_console/_stats.html" %}
-<p class="small muted">All time, all cohorts. Use <a href="{% url 'reporting:programme' %}">Reports</a> to filter by year, region, district, partner, facilitator or cohort. Definitions are listed there.</p>
-<h2>Recent cohorts</h2>
-<div class="table-wrap"><table class="data stack-mobile"><thead><tr><th>Cohort</th><th>Partner</th><th>District</th><th>Start</th><th>Status</th></tr></thead><tbody>
-{% for c in recent_cohorts %}<tr><td data-label="Cohort"><a href="{% url 'admin_console:cohort' c.pk %}">{{ c.name }}</a></td><td data-label="Partner">{{ c.partner.name }}</td><td data-label="District">{{ c.district.name }}</td><td data-label="Start">{{ c.start_date|date:"j M Y" }}</td><td data-label="Status">{{ c.get_status_display }}</td></tr>
-{% empty %}<tr><td colspan="5" class="empty">No cohorts yet.</td></tr>{% endfor %}
-</tbody></table></div>
+
+<section class="card">
+  <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg></span>Recent cohorts</h2></div>
+  {% if recent_cohorts %}
+  <ul class="item-list">
+  {% for c in recent_cohorts %}
+    <li>
+      <span class="il-icon" aria-hidden="true"><svg class="i"><use href="#i-users"/></svg></span>
+      <span class="il-main"><span class="il-title"><a href="{% url 'admin_console:cohort' c.pk %}">{{ c.name }}</a></span>
+        <span class="il-meta">{{ c.partner.name }} · {{ c.district.name }} · starts {{ c.start_date|date:"j M Y" }}</span></span>
+      <span class="il-actions">{% status_badge c.status c.get_status_display %}<a class="btn btn-small btn-secondary" href="{% url 'admin_console:cohort' c.pk %}">Open</a></span>
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}{% empty_state "grid" "No cohorts yet" "Cohorts appear here when facilitators create them." %}{% endif %}
+</section>
 {% endblock %}

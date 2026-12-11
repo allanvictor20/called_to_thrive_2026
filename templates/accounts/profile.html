@@ -22,13 +22,13 @@
 {% endblock %}
 {% block content %}
 <div class="profile-page">
-  <h1>Your profile</h1>
+  <header class="page-head"><div><p class="eyebrow">Account</p><h1>Your profile</h1><p class="ph-sub">Your photo and details. Only your name and photo are shown to others in your cohorts.</p></div></header>
   <div class="profile-grid">
   <div class="profile-side">
   <section class="card photo-card" aria-labelledby="photo-h">
     <div class="photo-preview" id="photo-preview">{% avatar user "avatar-xl" %}</div>
     <div class="photo-body">
-      <h2 id="photo-h" style="margin:0 0 .25rem;font-size:1.1rem">Profile photo</h2>
+      <h2 id="photo-h" style="margin:0 0 .25rem;font-size:1.08rem">Profile photo</h2>
       <p class="small muted" style="margin:0 0 .75rem">Your facilitators and the people in your cohorts will see it. JPEG, PNG or WebP, up to 5 MB. We crop it to a square and remove hidden details like location.</p>
       {% if photo_error %}<p class="error-text" role="alert" id="photo-err">{{ photo_error }}</p>{% endif %}
       <form method="post" action="{% url 'accounts:profile_photo' %}" enctype="multipart/form-data" class="row" id="photo-form">
@@ -41,30 +41,37 @@
         <button class="btn btn-small" type="submit" id="photo-save">Upload</button>
       </form>
       {% if user.photo_updated_at %}
-      <form method="post" action="{% url 'accounts:profile_photo' %}" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="linklike small" type="submit">Remove photo</button></form>
+      <form method="post" action="{% url 'accounts:profile_photo' %}" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="btn btn-small btn-danger" type="submit">Remove photo</button></form>
       {% endif %}
     </div>
   </section>
-  <div class="card">
-    <p><b>Contact:</b> {{ user.contact_display }} {% if user.has_verified_contact %}<span class="badge badge-done">Verified</span>{% else %}<a href="{% url 'accounts:verify' %}" class="badge badge-progress">Verify</a>{% endif %}</p>
-    <p><b>Roles:</b> {% for r in user_roles %}<span class="badge badge-teal">{{ r|capfirst }}</span> {% endfor %}</p>
-    {% if user.facilitator_profile %}<p><b>Facilitator status:</b> {{ user.facilitator_profile.get_approval_status_display }}</p>{% endif %}
-  </div>
+  <section class="card">
+    <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></span>Account</h2></div>
+    <dl class="facts" style="grid-template-columns:1fr">
+      <div><dt>Contact</dt><dd class="row" style="gap:.4rem">{{ user.contact_display }} {% if user.has_verified_contact %}{% status_badge "approved" "Verified" %}{% else %}<a class="btn btn-small" href="{% url 'accounts:verify' %}">Verify now</a>{% endif %}</dd></div>
+      <div><dt>Roles</dt><dd class="row" style="gap:.35rem">{% for r in user_roles %}<span class="badge badge-teal">{{ r|capfirst }}</span>{% endfor %}</dd></div>
+      {% if user.facilitator_profile %}<div><dt>Facilitator status</dt><dd>{% status_badge user.facilitator_profile.approval_status user.facilitator_profile.get_approval_status_display %}</dd></div>{% endif %}
+    </dl>
+  </section>
   </div>
   <div class="profile-main">
   <form method="post" class="card" novalidate>
-    <h2 style="font-size:1.1rem">Your details</h2>
     {% csrf_token %}
+    <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg></span>Your details</h2></div>
     {% include "partials/field.html" with name="full_name" label="Full name" value=user.full_name required=True %}
     {% include "partials/field.html" with name="date_of_birth" label="Date of birth (optional)" type="date" value=profile.date_of_birth|date:"Y-m-d" %}
     <div class="field"><label for="id_gender">Gender (optional)</label>
       <select id="id_gender" name="gender"><option value="">Prefer not to answer</option><option value="female" {% if profile.gender == "female" %}selected{% endif %}>Female</option><option value="male" {% if profile.gender == "male" %}selected{% endif %}>Male</option></select></div>
     <div class="field"><label for="id_district">Home district (optional)</label>
       <select id="id_district" name="district"><option value="">Prefer not to answer</option>{% for d in districts %}<option value="{{ d.pk }}" {% if profile.district_id == d.pk %}selected{% endif %}>{{ d.name }} ({{ d.region.name }})</option>{% endfor %}</select></div>
-    <button class="btn">Save profile</button>
+    <div class="form-actions"><button class="btn">Save profile</button></div>
   </form>
   {% if "facilitator" not in user_roles %}
-  <div class="card card-teal"><h2>Facilitate a cohort</h2><p>Facilitators lead groups through the workbook. An administrator approves each facilitator.</p><a class="btn btn-teal" href="{% url 'accounts:apply_facilitator' %}">Apply to facilitate</a></div>
+  <section class="card">
+    <div class="card-head"><h2><span class="ci ci-orange"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Facilitate a cohort</h2></div>
+    <p class="muted" style="margin-top:-.4rem">Facilitators lead groups through the workbook. An administrator approves each facilitator.</p>
+    <a class="btn btn-secondary" href="{% url 'accounts:apply_facilitator' %}">Apply to facilitate</a>
+  </section>
   {% endif %}
   </div>
   </div>

@@ -67,8 +67,8 @@
     </details>
     {% endif %}
     {% if enrollment.status == "active" %}
-    <details style="margin-top:1.5rem"><summary class="small muted">Leave this cohort</summary>
-      <form method="post" action="{% url 'participant:withdraw' enrollment.pk %}" class="card" style="margin-top:.5rem">{% csrf_token %}<p class="small">Leaving keeps all your work. You can rejoin later with a join code.</p><button class="btn btn-danger btn-small">Leave cohort</button></form>
+    <details class="disclosure disclosure-danger" style="margin-top:1.5rem"><summary>Leave this cohort</summary>
+      <form method="post" action="{% url 'participant:withdraw' enrollment.pk %}">{% csrf_token %}<p class="small">Leaving keeps all your work. You can rejoin later with a join code.</p><button class="btn btn-danger btn-small">Leave cohort</button></form>
     </details>
     {% endif %}
   </aside>

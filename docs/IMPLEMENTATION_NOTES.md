@@ -29,6 +29,17 @@ These are also stored in `content/uganda-workbook-v1.json` → `review_notes`:
 4. Lessons 6, 8 and 11 have fill-in-the-blank activities, and the source includes no answer key.
 5. Scripture wording was transcribed verbatim and needs a manual check against the print copy.
 
+## Interface conventions
+
+Every page is built from the same few pieces in `static/css/app.css`, so similar things look and behave the same:
+
+- **Buttons vs links.** Anything that does something (save, add, approve, remove) is a `<button>`. Moving to another page from a card or a page header is a button-styled link (`.btn`, `.btn-secondary`). Plain text links appear only inside sentences and for the back link (`.crumb`) at the top of a page.
+- **Button roles.** `.btn` is the main action on a screen; `.btn-secondary` is everything else; `.btn-danger` is for removing or cancelling; `.btn-accent` (orange) is the single "continue where you left off" call to action; `.btn-teal` (navy) is only for opening Google Meet.
+- **Page header** (`.page-head`): eyebrow, title, one line of context (`.ph-sub`), actions on the right (`.ph-actions`).
+- **Card header** (`.card-head` with an icon tile `.ci`), **tabs** (`.tabs` / `.tab`), **item lists** (`.item-list`: avatar or icon, title, details, actions), **forms** (`.form-actions`, `.inline-form`, `.form-grid`, `details.disclosure` for "Add…" forms).
+- **Statuses** always use `{% status_badge code label %}` (one colour per meaning) and empty lists use `{% empty_state icon title text %}` (both in `apps/core/templatetags/ctt.py`).
+- Font: Plus Jakarta Sans, served from `static/fonts/` (SIL Open Font License).
+
 ## Profile photos (added after V1)
 
 - Users can upload a profile photo on their Profile page (JPEG, PNG or WebP, up to 5 MB).

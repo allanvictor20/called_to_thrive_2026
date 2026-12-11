@@ -1,0 +1,6 @@
+<div class="empty-state">
+  <div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-{{ icon }}"/></svg></div>
+  <p class="empty-title">{{ title }}</p>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if action_url %}<a class="btn btn-small" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>

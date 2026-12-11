@@ -15,7 +15,7 @@
     {% include "partials/field.html" with name="email" label="Email address" type="email" value=data.email hint="Use an email or a phone number. Email is verified by a link." autocomplete="email" %}
     {% include "partials/field.html" with name="phone" label="Phone number (optional if you gave an email)" type="tel" value=data.phone hint="For example 0772 123456." autocomplete="tel" %}
     {% include "partials/field.html" with name="password" label="Password" type="password" required=True hint="At least 8 characters. Avoid common words." autocomplete="new-password" %}
-    <details>
+    <details class="disclosure">
       <summary>Optional details</summary>
       <p class="hint">You can leave these blank. They help OneHope understand who the programme reaches.</p>
       {% include "partials/field.html" with name="date_of_birth" label="Date of birth" type="date" value=data.date_of_birth %}

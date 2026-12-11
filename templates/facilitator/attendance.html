@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Attendance · {{ session.title }}{% endblock %}
 {% block content %}
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
 <div class="page-head"><div><p class="eyebrow">Session attendance</p><h1>{{ session.title }}</h1>
-  <p class="muted small">{{ session.starts_at|date:"l j F Y, g:i A" }}{% if session.lesson %} · Lesson {{ session.lesson.lesson_number }}{% endif %} · {{ session.get_meeting_type_display }} · <b>{{ session.get_status_display }}</b>{% if session.attendance_finalized_at %} (finalized {{ session.attendance_finalized_at|date:"j M, g:i A" }}){% endif %}</p></div>
+  <p class="muted small">{{ session.starts_at|date:"l j F Y, g:i A" }}{% if session.lesson %} · Lesson {{ session.lesson.lesson_number }}{% endif %} · {{ session.get_meeting_type_display }} · {% status_badge session.status session.get_status_display %}{% if session.attendance_finalized_at %} (finalized {{ session.attendance_finalized_at|date:"j M, g:i A" }}){% endif %}</p></div>
   <div class="row">{% if session.status == "scheduled" %}<a class="btn btn-secondary btn-small" href="{% url 'facilitator:session_edit' cohort.pk session.pk %}">Edit</a>{% endif %}
   {% if session.meet_url %}<a class="btn btn-teal btn-small" href="{{ session.meet_url }}" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-video"/></svg> Open Google Meet</a>{% endif %}
   {% if session.lesson %}<a class="btn btn-secondary btn-small" href="{% url 'facilitator:lesson_guide' cohort.pk session.lesson.lesson_number %}">Lesson guide</a>{% endif %}</div>
@@ -51,7 +52,7 @@
     <p class="small">Finalizing marks the session completed for attendance reporting. It does not complete anyone's lesson or Life Work.</p>
     <div class="row">
       {% if session.status != "completed" %}
-      <form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ session.revision }}"><button class="btn btn-teal" name="action" value="finalize">Finalize attendance</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ session.revision }}"><button class="btn" name="action" value="finalize">Finalize attendance</button></form>
       <form method="post">{% csrf_token %}<button class="btn btn-danger" name="action" value="cancel">Cancel session</button></form>
       {% else %}<span class="badge badge-done">Finalized</span>{% endif %}
     </div>

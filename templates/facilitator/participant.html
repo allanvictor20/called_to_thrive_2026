@@ -8,7 +8,7 @@
   <div style="flex:1;min-width:0">
     <p class="eyebrow" style="margin-bottom:.2rem">Participant</p>
     <h1 style="margin:0">{{ enrollment.participant_user.full_name }}</h1>
-    <p class="muted small" style="margin:.2rem 0 0">{{ enrollment.get_status_display }} · joined {{ enrollment.joined_at|date:"j M Y" }}</p>
+    <p class="muted small" style="margin:.2rem 0 0">{% status_badge enrollment.status enrollment.get_status_display %} · joined {{ enrollment.joined_at|date:"j M Y" }}</p>
   </div>
   <div class="ring light" style="--p:{{ checklist.lessons_completed|pct:checklist.lessons_total }};--size:88px" role="img" aria-label="{{ checklist.lessons_completed }} of {{ checklist.lessons_total }} lessons complete"><span>{{ checklist.lessons_completed }}/{{ checklist.lessons_total }}<small>lessons</small></span></div>
 </div>
@@ -36,6 +36,6 @@
 </details>
 {% endfor %}
 <section class="card"><h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg> Attendance</h2>
-  <ul class="attendance-list">{% for a in attendance %}<li><span>{{ a.session.starts_at|date:"j M" }} — {{ a.session.title }}</span><span class="badge {% if a.status == 'present' %}badge-done{% elif a.status == 'absent' %}badge-red{% endif %}">{{ a.get_status_display }}</span></li>{% empty %}<li class="muted">No attendance recorded.</li>{% endfor %}</ul>
+  <ul class="attendance-list">{% for a in attendance %}<li><span>{{ a.session.starts_at|date:"j M" }} — {{ a.session.title }}</span>{% status_badge a.status a.get_status_display %}</li>{% empty %}<li class="muted">No attendance recorded.</li>{% endfor %}</ul>
 </section>
 {% endblock %}
