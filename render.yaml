@@ -1,0 +1,25 @@
+# Render Blueprint: Dashboard > New > Blueprint > pick this repository.
+# The database lives on Neon (or any PostgreSQL 16+); paste its connection string when asked.
+# Full walkthrough: docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: called-to-thrive
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: ./scripts/render-build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "1"
+      - key: DJANGO_CACHE_BACKEND
+        value: django.core.cache.backends.db.DatabaseCache
+      - key: DJANGO_CACHE_LOCATION
+        value: ctt_cache

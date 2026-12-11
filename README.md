@@ -118,7 +118,7 @@ New cohorts can then choose V2. Existing cohorts stay on V1 with their answers i
 
 ## Deployment
 
-See `docs/requirements/05_Deployment_and_Operations_Guide.docx`. A `Dockerfile` (gunicorn + WhiteNoise) and a CI workflow are included. In production you need to set `DJANGO_SECRET_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS` and `DJANGO_SECURE_SSL_REDIRECT=1`, plus SMTP settings and a shared cache. The hosting provider has not been chosen yet.
+Step-by-step guide for a free deployment (Render for the app, Neon for the database): [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). `render.yaml` and `scripts/render-build.sh` hold the Render set-up. A `Dockerfile` (gunicorn + WhiteNoise) is also included for other hosts. Any production host needs `DJANGO_SECRET_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS` (set automatically on Render) and `DJANGO_SECURE_SSL_REDIRECT=1`, plus SMTP settings for verification emails and a shared cache.
 
 ## Content notice
 
