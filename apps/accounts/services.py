@@ -1,5 +1,6 @@
 """Identity (FR01–FR04): registration, contact verification, roles and facilitator approval."""
 import hashlib
+import io
 import logging
 import secrets
 from datetime import timedelta
@@ -17,6 +18,7 @@ from .models import (
     ContactVerification,
     FacilitatorProfile,
     ParticipantProfile,
+    ProfilePhoto,
     User,
     UserRole,
     normalize_email,
@@ -189,3 +191,67 @@ def grant_admin(admin: User, user: User) -> None:
         raise Forbidden("Only administrators can grant the admin role.")
     UserRole.objects.get_or_create(user=user, role=UserRole.ADMIN)
     logger.info("role_granted user=%s role=admin by=%s", user.pk, admin.pk)
+
+
+# ---------------------------------------------------------------------------
+# Profile photos
+# ---------------------------------------------------------------------------
+PHOTO_FORMATS = {"JPEG", "PNG", "WEBP"}
+PHOTO_MAX_PIXELS = 40_000_000  # refuse "decompression bomb" images that are tiny files but huge in memory
+
+
+def process_photo(upload) -> bytes:
+    """Validate an uploaded image and return a square JPEG of PROFILE_PHOTO_SIZE pixels.
+
+    The image is re-encoded from its pixels, so camera metadata (including GPS location) is never kept.
+    """
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    def bad(msg):
+        return ValidationFailed(msg, {"photo": msg})
+
+    if upload is None:
+        raise bad("Choose a photo to upload.")
+    if upload.size > settings.PROFILE_PHOTO_MAX_BYTES:
+        raise bad(f"That photo is too large. Choose one under {settings.PROFILE_PHOTO_MAX_BYTES // (1024 * 1024)} MB.")
+    try:
+        data = upload.read()
+        with Image.open(io.BytesIO(data)) as probe:
+            fmt = probe.format
+            if fmt not in PHOTO_FORMATS:
+                raise bad("Use a JPEG, PNG or WebP photo.")
+            if probe.width * probe.height > PHOTO_MAX_PIXELS:
+                raise bad("That photo is too large. Choose a smaller one.")
+            probe.verify()
+        with Image.open(io.BytesIO(data)) as img:
+            img = ImageOps.exif_transpose(img)  # respect the phone's rotation before metadata is dropped
+            if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+                rgba = img.convert("RGBA")
+                img = Image.new("RGB", rgba.size, (255, 255, 255))
+                img.paste(rgba, mask=rgba.split()[-1])
+            else:
+                img = img.convert("RGB")
+            size = settings.PROFILE_PHOTO_SIZE
+            img = ImageOps.fit(img, (size, size), method=Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            img.save(out, format="JPEG", quality=85)
+            return out.getvalue()
+    except ValidationFailed:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise bad("We couldn't read that file as a photo. Try a different picture.") from None
+
+
+@transaction.atomic
+def set_profile_photo(user: User, upload) -> None:
+    image = process_photo(upload)
+    ProfilePhoto.objects.update_or_create(user=user, defaults={"image": image, "content_type": "image/jpeg"})
+    user.photo_updated_at = timezone.now()
+    user.save(update_fields=["photo_updated_at", "updated_at"])
+
+
+@transaction.atomic
+def remove_profile_photo(user: User) -> None:
+    ProfilePhoto.objects.filter(user=user).delete()
+    user.photo_updated_at = None
+    user.save(update_fields=["photo_updated_at", "updated_at"])

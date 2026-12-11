@@ -56,6 +56,8 @@ class User(AbstractBaseUser):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
     email_verified_at = models.DateTimeField(null=True, blank=True)
     phone_verified_at = models.DateTimeField(null=True, blank=True)
+    # Set when the user has a profile photo (the image itself is in ProfilePhoto); doubles as a cache-buster.
+    photo_updated_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -143,6 +145,21 @@ class ParticipantProfile(TimeStampedModel):
 
     class Meta:
         db_table = "participant_profiles"
+
+
+class ProfilePhoto(TimeStampedModel):
+    """A user's profile photo, already cropped, resized and stripped of metadata (see services.process_photo).
+
+    Kept in the database rather than on disk so it survives redeploys on hosts with temporary file systems,
+    and in its own table so the image bytes are never loaded with ordinary user queries.
+    """
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="photo")
+    image = models.BinaryField()
+    content_type = models.CharField(max_length=40, default="image/jpeg")
+
+    class Meta:
+        db_table = "profile_photos"
 
 
 class FacilitatorProfile(TimeStampedModel):

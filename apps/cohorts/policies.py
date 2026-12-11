@@ -87,3 +87,19 @@ def enrollment_for_facilitator(user, enrollment_id, *, lead=False) -> Enrollment
         raise NotFound("Enrollment not found.")
     cohort_for_facilitator(user, enrollment.cohort_id, lead=lead)
     return enrollment
+
+
+def can_view_photo(viewer, owner) -> bool:
+    """Who may see a profile photo: the owner, administrators, and people who share a cohort with the owner
+    (fellow participants and the cohort's current facilitators)."""
+    if not viewer.is_authenticated:
+        return False
+    if viewer.pk == owner.pk or viewer.is_admin:
+        return True
+
+    def cohort_ids(user):
+        enrolled = Enrollment.objects.filter(participant_user=user).values_list("cohort_id", flat=True)
+        leading = CohortFacilitator.objects.filter(facilitator_user=user, ended_at__isnull=True).values_list("cohort_id", flat=True)
+        return set(enrolled) | set(leading)
+
+    return bool(cohort_ids(viewer) & cohort_ids(owner))

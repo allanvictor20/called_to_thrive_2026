@@ -51,7 +51,7 @@
   <ul class="roster">
   {% for r in dash.rows %}
     <li><a href="{% url 'facilitator:participant' cohort.pk r.enrollment_id %}">
-      <span class="avatar" aria-hidden="true">{{ r.participant_name|slice:":1" }}</span>
+      {% avatar_by_id r.participant_user_id r.participant_name photo_versions %}
       <span class="roster-main">
         <span class="roster-name">{{ r.participant_name }}
           {% if r.enrollment_status != "active" %}<span class="badge {% if r.enrollment_status == 'completed' %}badge-done{% else %}badge-red{% endif %}">{{ r.enrollment_status|capfirst }}</span>{% endif %}

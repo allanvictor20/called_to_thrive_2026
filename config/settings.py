@@ -153,7 +153,12 @@ RATE_LIMITS = {
     "register": (10, 3600),
     "password_reset": (5, 3600),
     "invite": (20, 300),
+    "photo_upload": (10, 3600),
 }
+
+# Profile photos: largest upload accepted, and the square size they are stored at.
+PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024
+PROFILE_PHOTO_SIZE = 320
 
 LOGGING = {
     "version": 1,

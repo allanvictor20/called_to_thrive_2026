@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Completion review{% endblock %}
 {% block content %}
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
@@ -12,7 +13,7 @@
 <p class="note-muted" style="margin:0 0 1.25rem"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg><span>Completion needs <b>all lessons</b>, a <b>facilitator-confirmed team project</b> and the participant's <b>own evaluation</b>. Attendance alone is never enough.</span></p>
 {% for r in review.rows %}
 <div class="card comp-card">
-  <div class="row spread"><h2 class="row" style="margin:0;font-size:1.08rem;gap:.6rem"><span class="avatar" aria-hidden="true">{{ r.enrollment.participant_user.full_name|slice:":1" }}</span>{{ r.enrollment.participant_user.full_name }}</h2>
+  <div class="row spread"><h2 class="row" style="margin:0;font-size:1.08rem;gap:.6rem">{% avatar r.enrollment.participant_user %}{{ r.enrollment.participant_user.full_name }}</h2>
     {% if r.enrollment.status == "completed" %}<span class="badge badge-done">Completed {{ r.enrollment.completed_at|date:"j M Y" }}{% if r.checklist.override %} · by exception{% endif %}</span>{% elif r.checklist.eligible %}<span class="badge badge-teal">Ready</span>{% elif r.enrollment.status == "withdrawn" %}<span class="badge badge-red">Withdrawn</span>{% else %}<span class="badge badge-progress">Not yet</span>{% endif %}</div>
   {% if r.checklist.unmet and r.enrollment.status != "completed" %}<ul class="unmet">{% for u in r.checklist.unmet %}<li>{{ u }}</li>{% endfor %}</ul>{% endif %}
   {% if is_lead and r.enrollment.status == "active" %}

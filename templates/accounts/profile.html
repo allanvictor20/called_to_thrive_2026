@@ -1,8 +1,48 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Profile{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  // Preview the chosen photo before uploading; "Upload" stays hidden until a file is picked.
+  var input = document.getElementById("id_photo"), preview = document.getElementById("photo-preview"), save = document.getElementById("photo-save");
+  if (!input || !preview || !window.URL) return;
+  save.hidden = true;
+  input.addEventListener("change", function () {
+    var f = input.files && input.files[0];
+    if (!f) { save.hidden = true; return; }
+    var img = document.createElement("img");
+    img.className = "avatar avatar-xl avatar-img"; img.alt = "Preview of your new photo";
+    img.src = URL.createObjectURL(f);
+    preview.innerHTML = ""; preview.appendChild(img);
+    save.hidden = false; save.textContent = "Upload this photo";
+  });
+})();
+</script>
+{% endblock %}
 {% block content %}
 <div class="narrow">
   <h1>Your profile</h1>
+  <section class="card photo-card" aria-labelledby="photo-h">
+    <div class="photo-preview" id="photo-preview">{% avatar user "avatar-xl" %}</div>
+    <div class="photo-body">
+      <h2 id="photo-h" style="margin:0 0 .25rem;font-size:1.1rem">Profile photo</h2>
+      <p class="small muted" style="margin:0 0 .75rem">Your facilitators and the people in your cohorts will see it. JPEG, PNG or WebP, up to 5 MB. We crop it to a square and remove hidden details like location.</p>
+      {% if photo_error %}<p class="error-text" role="alert" id="photo-err">{{ photo_error }}</p>{% endif %}
+      <form method="post" action="{% url 'accounts:profile_photo' %}" enctype="multipart/form-data" class="row" id="photo-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="upload">
+        <label class="btn btn-secondary btn-small file-btn">
+          <input type="file" name="photo" id="id_photo" accept="image/jpeg,image/png,image/webp" {% if photo_error %}aria-describedby="photo-err" aria-invalid="true"{% endif %}>
+          {% if user.photo_updated_at %}Choose a new photo{% else %}Choose a photo{% endif %}
+        </label>
+        <button class="btn btn-small" type="submit" id="photo-save">Upload</button>
+      </form>
+      {% if user.photo_updated_at %}
+      <form method="post" action="{% url 'accounts:profile_photo' %}" style="margin-top:.5rem">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="linklike small" type="submit">Remove photo</button></form>
+      {% endif %}
+    </div>
+  </section>
   <div class="card">
     <p><b>Contact:</b> {{ user.contact_display }} {% if user.has_verified_contact %}<span class="badge badge-done">Verified</span>{% else %}<a href="{% url 'accounts:verify' %}" class="badge badge-progress">Verify</a>{% endif %}</p>
     <p><b>Roles:</b> {% for r in user_roles %}<span class="badge badge-teal">{{ r|capfirst }}</span> {% endfor %}</p>

@@ -4,7 +4,7 @@
 {% block content %}
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
 <div class="person-head">
-  <span class="avatar avatar-lg" aria-hidden="true">{{ enrollment.participant_user.full_name|slice:":1" }}</span>
+  {% avatar enrollment.participant_user "avatar-lg" %}
   <div style="flex:1;min-width:0">
     <p class="eyebrow" style="margin-bottom:.2rem">Participant</p>
     <h1 style="margin:0">{{ enrollment.participant_user.full_name }}</h1>

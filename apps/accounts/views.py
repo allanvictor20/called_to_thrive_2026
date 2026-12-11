@@ -3,10 +3,11 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordResetForm
-from django.shortcuts import redirect, render
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.errors import Throttled, ValidationFailed
 from apps.core.ratelimit import check_rate, client_ip
@@ -14,7 +15,7 @@ from apps.core.utils import opt_date
 from apps.programme.models import District
 
 from . import services
-from .models import FacilitatorProfile, ParticipantProfile, User
+from .models import FacilitatorProfile, ParticipantProfile, ProfilePhoto, User
 
 
 def _safe_next(request, default="core:home"):
@@ -133,6 +134,45 @@ def profile(request):
         messages.success(request, "Profile saved.")
         return redirect("accounts:profile")
     return render(request, "accounts/profile.html", ctx)
+
+
+@login_required
+@require_POST
+def profile_photo(request):
+    """Upload (action=upload) or remove (action=remove) the signed-in user's profile photo."""
+    user = request.user
+    if request.POST.get("action") == "remove":
+        services.remove_profile_photo(user)
+        messages.success(request, "Profile photo removed.")
+        return redirect("accounts:profile")
+    try:
+        check_rate("photo_upload", str(user.pk))
+        services.set_profile_photo(user, request.FILES.get("photo"))
+    except (ValidationFailed, Throttled) as exc:
+        prof, _ = ParticipantProfile.objects.get_or_create(user=user)
+        ctx = {"profile": prof, "districts": District.objects.select_related("region"), "errors": {},
+               "photo_error": exc.message}
+        return render(request, "accounts/profile.html", ctx, status=exc.status)
+    messages.success(request, "Profile photo updated.")
+    return redirect("accounts:profile")
+
+
+@login_required
+@require_GET
+def photo(request, user_id):
+    """Serve a profile photo to people allowed to see it; everyone else gets "not found"."""
+    from apps.cohorts.policies import can_view_photo
+
+    owner = get_object_or_404(User, pk=user_id)
+    if not owner.photo_updated_at or not can_view_photo(request.user, owner):
+        raise Http404
+    item = ProfilePhoto.objects.filter(user=owner).first()
+    if item is None:
+        raise Http404
+    response = HttpResponse(bytes(item.image), content_type=item.content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    # NoStoreAuthenticatedMiddleware marks it no-store, like every signed-in page (decision D06).
+    return response
 
 
 @login_required

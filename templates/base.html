@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static ctt %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -95,7 +95,7 @@
 
     <div class="sb-foot">
       <a class="sb-user" href="{% url 'accounts:profile' %}" {% if ns == "accounts" %}aria-current="page"{% endif %}>
-        <span class="avatar" aria-hidden="true">{{ user.full_name|slice:":1" }}</span>
+        {% avatar user %}
         <span class="sb-user-text"><b>{{ user.full_name }}</b><small>{{ active_role|default:"Account"|capfirst }} · Profile</small></span>
       </a>
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="sb-signout" type="submit"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></form>

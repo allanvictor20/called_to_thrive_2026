@@ -66,6 +66,7 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
 body {
   margin: 0;
@@ -594,6 +595,16 @@ nav[aria-label="Cohort sections"] .btn[aria-current="page"] { background: var(--
 .option-cards .choice { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 .4rem; padding: .65rem .8rem; }
 .option-cards .choice:has(input:checked) { border-color: var(--brand-blue); background: var(--brand-blue-wash); }
 
+/* ---------- Profile photo ---------- */
+img.avatar-img { object-fit: cover; padding: 0; background: var(--paper-deep); }
+.avatar-xl { width: 6rem; height: 6rem; font-size: 2.4rem; }
+.photo-card { display: flex; gap: 1.25rem; align-items: flex-start; }
+.photo-body { flex: 1; min-width: 0; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.file-btn:focus-within { box-shadow: var(--focus); }
+@media (max-width: 600px) { .photo-card { flex-direction: column; align-items: center; text-align: center; } .photo-card .row { justify-content: center; } }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .split { grid-template-columns: 1fr; }
@@ -659,7 +670,7 @@ nav[aria-label="Cohort sections"] .btn[aria-current="page"] { background: var(--
   .seg-none { grid-column: 1 / -1; }
   .seg span { width: 100%; padding: 0 .4rem; }
   .roster a { padding: .75rem .8rem; gap: .7rem; }
-  .avatar { width: 2.2rem; height: 2.2rem; }
+  .roster .avatar { width: 2.2rem; height: 2.2rem; }
   .auth-main { padding: 1.5rem 1.25rem; }
   .auth { border-radius: var(--radius); }
   table.data.stack-mobile thead { display: none; }

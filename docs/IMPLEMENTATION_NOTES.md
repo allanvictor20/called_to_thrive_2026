@@ -29,6 +29,14 @@ These are also stored in `content/uganda-workbook-v1.json` → `review_notes`:
 4. Lessons 6, 8 and 11 have fill-in-the-blank activities, and the source includes no answer key.
 5. Scripture wording was transcribed verbatim and needs a manual check against the print copy.
 
+## Profile photos (added after V1)
+
+- Users can upload a profile photo on their Profile page (JPEG, PNG or WebP, up to 5 MB).
+- The server re-encodes every photo as a 320 × 320 JPEG, so camera metadata such as GPS location is never stored.
+- Photos are stored in the database (`profile_photos` table), not on disk, so they survive redeploys on hosts with temporary file systems. `users.photo_updated_at` records whether a user has one.
+- Who can see a photo: the owner, administrators, and people who share a cohort with the owner (fellow participants and its current facilitators). Everyone else gets "not found". Like other signed-in pages, photos are served `no-store` (D06).
+- **Policy to confirm:** the programme may include minors. OneHope should confirm that participant photos are acceptable under its safeguarding and consent policy, or ask for photos to be limited to facilitators and admins.
+
 ## Not done yet (needs people, hardware or policy, not code)
 
 - **NFR04 load target** (p95 ≤ 1 s at 50 users): needs agreed staging hardware. Page weight is measured: a participant lesson page is about 3 KB of gzipped HTML, plus about 6 KB of CSS and JS. The budget is 500 KB.
