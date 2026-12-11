@@ -54,6 +54,6 @@
 {% endfor %}
 </ul>
 {% else %}
-<div class="card">{% empty_state "users" "Nobody here" "No facilitators have this status right now." %}</div>
+<div class="card">{% if status == "pending" %}{% empty_state "check" "All caught up" "No facilitator applications are waiting for review." "?status=all" "See all facilitators" %}{% elif status == "all" %}{% empty_state "users" "No facilitators yet" "People appear here after they apply to facilitate from their profile." %}{% else %}{% empty_state "users" "Nobody here" "No facilitators have this status right now." "?status=all" "See all facilitators" %}{% endif %}</div>
 {% endif %}
 {% endblock %}

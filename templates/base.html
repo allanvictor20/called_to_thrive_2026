@@ -149,6 +149,35 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("menu-open")) set(false); });
 })();
 (function () {
+  // Show a field only when another field has certain values: data-show-if="meeting_type:online,hybrid".
+  var parts = document.querySelectorAll("[data-show-if]");
+  function update() {
+    parts.forEach(function (el) {
+      var rule = el.getAttribute("data-show-if").split(":"), form = el.closest("form") || document;
+      var picked = form.querySelector("[name='" + rule[0] + "']:checked") || form.querySelector("select[name='" + rule[0] + "']");
+      el.hidden = !(picked && rule[1].split(",").indexOf(picked.value) !== -1);
+    });
+  }
+  if (parts.length) { document.addEventListener("change", update); update(); }
+})();
+(function () {
+  // Modal forms: a button with data-dialog-open="id" opens <dialog id="id">.
+  function open(d) { if (!d || d.open) return; d.showModal(); document.body.classList.add("modal-open");
+    var f = d.querySelector("[aria-invalid=true], .has-error input, .has-error select, .has-error textarea") || d.querySelector(".modal-body input:not([type=hidden]), .modal-body select, .modal-body textarea");
+    if (f) f.focus(); }
+  document.querySelectorAll("dialog.modal").forEach(function (d) {
+    d.addEventListener("close", function () { document.body.classList.remove("modal-open"); });
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+    if (d.hasAttribute("data-open")) open(d);
+  });
+  document.addEventListener("click", function (e) {
+    var o = e.target.closest("[data-dialog-open]");
+    if (o) { e.preventDefault(); open(document.getElementById(o.getAttribute("data-dialog-open"))); return; }
+    var c = e.target.closest("[data-dialog-close]");
+    if (c) { var d = c.closest("dialog"); if (d) d.close(); }
+  });
+})();
+(function () {
   // "Cancel" inside a confirm panel closes it; Escape or a click elsewhere does too.
   document.addEventListener("click", function (e) {
     var c = e.target.closest("[data-close-details]");

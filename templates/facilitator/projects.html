@@ -5,31 +5,31 @@
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
 <div class="page-head"><div><p class="eyebrow">Serve the community</p><h1>Community projects</h1>
   <p class="muted" style="margin:0">One project for the whole cohort, or several team projects.</p></div>
-  <a class="btn" href="#new-project"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Start a project</a></div>
+  <div class="ph-actions"><button type="button" class="btn" data-dialog-open="new-project"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Start a project</button></div></div>
 {% include "facilitator/_cohort_nav.html" %}
-<div class="with-aside">
-<div class="grid" style="align-content:start">
+<div class="card-grid">
 {% for p in projects %}
   <a class="card card-link" href="{% url 'projects:detail' p.pk %}">
     <div class="row spread"><h2 style="margin:0;font-size:1.15rem">{{ p.name }}</h2>{% status_badge p.stage p.get_stage_display %}</div>
     <p class="row small muted" style="margin:.5rem 0 0;gap:.4rem"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>{{ p.members.all|length }} member{{ p.members.all|length|pluralize }}</p>
   </a>
-{% empty %}<div class="card empty-state" style="grid-column:1/-1"><div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></div><h2>No projects yet</h2><p>When your group has picked a problem to solve in the community, start a project below.</p></div>{% endfor %}
+{% empty %}<div class="card empty-state" style="grid-column:1/-1"><div class="empty-icon"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></div><h2>No projects yet</h2><p>When your group has picked a problem to solve in the community, use <b>Start a project</b> above.</p></div>{% endfor %}
 </div>
-<aside>
-{% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-<form method="post" class="card" id="new-project" novalidate>{% csrf_token %}
-  <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Start a project</h2>
-  {% include "partials/field.html" with name="name" label="Project name" value=data.name required=True %}
-  {% include "partials/field.html" with name="problem_statement" label="The problem our group identified" type="textarea" value=data.problem_statement required=True %}
-  {% include "partials/field.html" with name="idea_summary" label="Project idea summary" type="textarea" value=data.idea_summary required=True %}
-  {% include "partials/field.html" with name="community_benefit" label="How does this project bless our community/school/church?" type="textarea" value=data.community_benefit %}
-  <div class="grid">
-    {% include "partials/field.html" with name="target_start_date" label="Target start (optional)" type="date" value=data.target_start_date %}
-    {% include "partials/field.html" with name="target_end_date" label="Target end (optional)" type="date" value=data.target_end_date %}
-  </div>
-  <button class="btn btn-block">Create project</button>
-</form>
-</aside>
-</div>
+<dialog class="modal modal-wide" id="new-project" aria-labelledby="new-project-title"{% if error_message %} data-open{% endif %}>
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}
+    <header class="modal-head"><div><h2 id="new-project-title">Start a project</h2><p>You can add goals, actions and team members after creating it.</p></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
+      {% include "partials/field.html" with name="name" label="Project name" value=data.name required=True errors=errors %}
+      {% include "partials/field.html" with name="problem_statement" label="The problem our group identified" type="textarea" value=data.problem_statement required=True errors=errors %}
+      {% include "partials/field.html" with name="idea_summary" label="Project idea summary" type="textarea" value=data.idea_summary required=True errors=errors %}
+      {% include "partials/field.html" with name="community_benefit" label="How does this project bless our community, school or church? (optional)" type="textarea" value=data.community_benefit errors=errors %}
+      <div class="form-grid">
+        {% include "partials/field.html" with name="target_start_date" label="Target start (optional)" type="date" value=data.target_start_date errors=errors %}
+        {% include "partials/field.html" with name="target_end_date" label="Target end (optional)" type="date" value=data.target_end_date errors=errors %}
+      </div>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Create project</button></footer>
+  </form>
+</dialog>
 {% endblock %}

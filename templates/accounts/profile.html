@@ -60,11 +60,11 @@
     <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg></span>Your details</h2></div>
     {% include "partials/field.html" with name="full_name" label="Full name" value=user.full_name required=True %}
     {% include "partials/field.html" with name="date_of_birth" label="Date of birth (optional)" type="date" value=profile.date_of_birth|date:"Y-m-d" %}
-    <div class="field"><label for="id_gender">Gender (optional)</label>
+    <div class="field"><label for="id_gender">Gender <span class="opt">optional</span></label>
       <select id="id_gender" name="gender"><option value="">Prefer not to answer</option><option value="female" {% if profile.gender == "female" %}selected{% endif %}>Female</option><option value="male" {% if profile.gender == "male" %}selected{% endif %}>Male</option></select></div>
-    <div class="field"><label for="id_district">Home district (optional)</label>
+    <div class="field"><label for="id_district">Home district <span class="opt">optional</span></label>
       <select id="id_district" name="district"><option value="">Prefer not to answer</option>{% for d in districts %}<option value="{{ d.pk }}" {% if profile.district_id == d.pk %}selected{% endif %}>{{ d.name }} ({{ d.region.name }})</option>{% endfor %}</select></div>
-    <div class="form-actions"><button class="btn">Save profile</button></div>
+    <div class="form-foot"><button class="btn">Save profile</button></div>
   </form>
   {% if "facilitator" not in user_roles %}
   <section class="card">

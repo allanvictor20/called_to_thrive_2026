@@ -17,27 +17,13 @@
 <div class="stack-lg">
 
 <section class="card card-teal">
-  <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></span>Project Planning Sheet</h2></div>
+  <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></span>Project Planning Sheet</h2>{% if project.stage != "completed" and project.stage != "cancelled" %}<button type="button" class="btn btn-small btn-secondary" data-dialog-open="edit-project"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg> Edit</button>{% endif %}</div>
   <dl class="facts" style="grid-template-columns:1fr">
     <div><dt>Problem to solve</dt><dd>{{ project.problem_statement }}</dd></div>
     <div><dt>Project idea summary</dt><dd>{{ project.idea_summary }}</dd></div>
     <div><dt>How it blesses our community, school or church</dt><dd>{{ project.community_benefit|default:"—" }}</dd></div>
   </dl>
   {% if project.stage != "completed" and project.stage != "cancelled" %}
-  <details class="disclosure"><summary>Edit project details</summary>
-    <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="update_project"><input type="hidden" name="revision" value="{{ project.revision }}">
-      {% include "partials/field.html" with name="name" label="Project name" value=project.name required=True %}
-      {% include "partials/field.html" with name="problem_statement" label="Problem to solve" type="textarea" value=project.problem_statement required=True %}
-      {% include "partials/field.html" with name="idea_summary" label="Project Idea Summary" type="textarea" value=project.idea_summary required=True %}
-      {% include "partials/field.html" with name="community_benefit" label="How does this project bless our community/school/church?" type="textarea" value=project.community_benefit %}
-      <div class="form-grid">
-        {% include "partials/field.html" with name="target_start_date" label="Start" type="date" value=project.target_start_date|date:"Y-m-d" %}
-        {% include "partials/field.html" with name="target_end_date" label="End" type="date" value=project.target_end_date|date:"Y-m-d" %}
-        <div class="field"><label for="stage">Stage</label><select id="stage" name="stage">{% for s in stages %}<option value="{{ s }}" {% if s == project.stage %}selected{% endif %}>{{ s|capfirst }}</option>{% endfor %}</select></div>
-      </div>
-      <div class="form-actions"><button class="btn">Save changes</button></div>
-    </form>
-  </details>
   {% endif %}
 </section>
 
@@ -80,31 +66,12 @@
     {% empty %}<li class="muted small">No action items yet.</li>{% endfor %}
     </ul>
     {% if project.stage != "completed" and project.stage != "cancelled" %}
-    <details class="disclosure"><summary>Add an action item</summary>
-      <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="add_task"><input type="hidden" name="action_id" value="{{ a.pk }}">
-        {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="description" label="Action item" required=True %}
-        <div class="form-grid">
-          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="resources_needed" label="Resources needed" %}
-          <div class="field"><label for="rm-{{ a.pk }}">Person responsible</label><select id="rm-{{ a.pk }}" name="responsible_member"><option value="">—</option>{% for m in members %}<option value="{{ m.pk }}">{{ m.enrollment.participant_user.full_name }}</option>{% endfor %}</select></div>
-          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="others_involved" label="Others involved" %}
-          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="start_date" label="From" type="date" %}
-          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="due_date" label="To" type="date" %}
-        </div>
-        <div class="form-actions"><button class="btn">Add action item</button></div>
-      </form>
-    </details>
+    <div class="block-actions"><button type="button" class="btn btn-small btn-secondary" data-dialog-open="add-task-{{ a.pk }}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add an action item</button></div>
     {% endif %}
   </div>
   {% empty %}<p class="muted small" style="margin:0">No actions yet. Add the first step the team will take.</p>{% endfor %}
   {% if project.stage != "completed" and project.stage != "cancelled" %}
-  <details class="disclosure"><summary>Add an action</summary>
-    <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="add_action"><input type="hidden" name="revision" value="{{ project.revision }}">
-      {% include "partials/field.html" with name="problem_to_solve" label="Problem to solve" type="textarea" required=True %}
-      {% include "partials/field.html" with name="action_required" label="Action required" type="textarea" required=True %}
-      <div class="field"><label for="goal">Linked goal (optional)</label><select id="goal" name="goal"><option value="">—</option>{% for g in goals %}<option value="{{ g.pk }}">Goal {{ g.display_order }}: {{ g.description|truncatechars:60 }}</option>{% endfor %}</select></div>
-      <div class="form-actions"><button class="btn">Add action</button></div>
-    </form>
-  </details>
+  <div class="block-actions"><button type="button" class="btn btn-secondary" data-dialog-open="add-action"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add an action</button></div>
   {% endif %}
 </section>
 
@@ -151,7 +118,7 @@
 
 <aside class="stack">
   <section class="card">
-    <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Team</h2><span class="badge">{{ members|length }}</span></div>
+    <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Team <span class="badge">{{ members|length }}</span></h2>{% if is_facilitator and available and project.stage != "completed" %}<button type="button" class="btn btn-small btn-secondary" data-dialog-open="add-member"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add</button>{% endif %}</div>
     {% if members %}
     <ul class="item-list">
     {% for m in members %}
@@ -161,13 +128,6 @@
     {% endfor %}
     </ul>
     {% else %}<p class="muted small" style="margin:0">No members yet.</p>{% endif %}
-    {% if is_facilitator and available and project.stage != "completed" %}
-    <form method="post" class="form-section">{% csrf_token %}<input type="hidden" name="action" value="add_member">
-      <div class="field"><label for="enr">Participant</label><select id="enr" name="enrollment">{% for e in available %}<option value="{{ e.pk }}">{{ e.participant_user.full_name }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="tr">Team role</label><select id="tr" name="team_role">{% for v, l in team_roles %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
-      <button class="btn btn-block">Add to team</button>
-    </form>
-    {% endif %}
   </section>
 
   {% if is_facilitator %}
@@ -180,11 +140,82 @@
     {% if is_lead and project.stage != "completed" and project.stage != "cancelled" %}
     <div class="form-actions" style="flex-direction:column;align-items:stretch">
       <form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm_completion"><input type="hidden" name="revision" value="{{ project.revision }}"><button class="btn btn-block" {% if not conditions.ready %}disabled aria-disabled="true"{% endif %}>Confirm project completion</button></form>
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel_project"><input type="hidden" name="revision" value="{{ project.revision }}"><button class="btn btn-danger btn-block">Cancel project</button></form>
+      <button type="button" class="btn btn-danger btn-block" data-dialog-open="cancel-project">Cancel project</button>
     </div>
     {% endif %}
   </section>
   {% endif %}
 </aside>
 </div>
+{% if project.stage != "completed" and project.stage != "cancelled" %}
+<dialog class="modal modal-wide" id="edit-project" aria-labelledby="edit-project-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="update_project"><input type="hidden" name="revision" value="{{ project.revision }}">
+    <header class="modal-head"><div><h2 id="edit-project-title">Edit project details</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      {% include "partials/field.html" with name="name" label="Project name" value=project.name required=True %}
+      {% include "partials/field.html" with name="problem_statement" label="Problem to solve" type="textarea" value=project.problem_statement required=True %}
+      {% include "partials/field.html" with name="idea_summary" label="Project idea summary" type="textarea" value=project.idea_summary required=True %}
+      {% include "partials/field.html" with name="community_benefit" label="How does this project bless our community, school or church? (optional)" type="textarea" value=project.community_benefit %}
+      <div class="form-grid">
+        {% include "partials/field.html" with name="target_start_date" label="Target start (optional)" type="date" value=project.target_start_date|date:"Y-m-d" %}
+        {% include "partials/field.html" with name="target_end_date" label="Target end (optional)" type="date" value=project.target_end_date|date:"Y-m-d" %}
+        <div class="field"><label for="stage">Stage</label><select id="stage" name="stage">{% for s in stages %}<option value="{{ s }}" {% if s == project.stage %}selected{% endif %}>{{ s|capfirst }}</option>{% endfor %}</select></div>
+      </div>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Save changes</button></footer>
+  </form>
+</dialog>
+{% for a in actions %}
+<dialog class="modal modal-wide" id="add-task-{{ a.pk }}" aria-labelledby="add-task-{{ a.pk }}-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="add_task"><input type="hidden" name="action_id" value="{{ a.pk }}">
+    <header class="modal-head"><div><h2 id="add-task-{{ a.pk }}-title">Add an action item</h2><p>For: {{ a.action_required|truncatechars:80 }}</p></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+        {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="description" label="Action item" required=True %}
+        <div class="form-grid">
+          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="resources_needed" label="Resources needed" %}
+          <div class="field"><label for="rm-{{ a.pk }}">Person responsible</label><select id="rm-{{ a.pk }}" name="responsible_member"><option value="">—</option>{% for m in members %}<option value="{{ m.pk }}">{{ m.enrollment.participant_user.full_name }}</option>{% endfor %}</select></div>
+          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="others_involved" label="Others involved" %}
+          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="start_date" label="From" type="date" %}
+          {% include "partials/field.html" with idp=a.pk|stringformat:"s" name="due_date" label="To" type="date" %}
+        </div>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Add action item</button></footer>
+  </form>
+</dialog>
+{% endfor %}
+<dialog class="modal" id="add-action" aria-labelledby="add-action-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="add_action"><input type="hidden" name="revision" value="{{ project.revision }}">
+    <header class="modal-head"><div><h2 id="add-action-title">Add an action</h2><p>A step the team will take to solve the problem.</p></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      {% include "partials/field.html" with name="problem_to_solve" label="Problem to solve" type="textarea" required=True %}
+      {% include "partials/field.html" with name="action_required" label="Action required" type="textarea" required=True %}
+      <div class="field"><label for="goal">Linked goal <span class="opt">optional</span></label><select id="goal" name="goal"><option value="">No linked goal</option>{% for g in goals %}<option value="{{ g.pk }}">Goal {{ g.display_order }}: {{ g.description|truncatechars:60 }}</option>{% endfor %}</select></div>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Add action</button></footer>
+  </form>
+</dialog>
+{% endif %}
+{% if is_facilitator and available and project.stage != "completed" %}
+<dialog class="modal" id="add-member" aria-labelledby="add-member-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="add_member">
+    <header class="modal-head"><div><h2 id="add-member-title">Add a team member</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <div class="field"><label for="enr">Participant</label><select id="enr" name="enrollment">{% for e in available %}<option value="{{ e.pk }}">{{ e.participant_user.full_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="tr">Team role</label><select id="tr" name="team_role">{% for v, l in team_roles %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Add to team</button></footer>
+  </form>
+</dialog>
+{% endif %}
+{% if is_lead and project.stage != "completed" and project.stage != "cancelled" %}
+<dialog class="modal" id="cancel-project" aria-labelledby="cancel-project-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="cancel_project"><input type="hidden" name="revision" value="{{ project.revision }}">
+    <header class="modal-head"><div><h2 id="cancel-project-title">Cancel this project?</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <p class="modal-text">The project will be marked as cancelled and the team can no longer change it. Lessons and evaluations already done are kept.</p>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Keep project</button><button class="btn btn-danger-solid">Yes, cancel project</button></footer>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}

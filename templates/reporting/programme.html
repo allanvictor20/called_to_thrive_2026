@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ctt %}
 {% block title %}Programme reports{% endblock %}
 {% block content %}
 <header class="page-head">
@@ -28,6 +29,8 @@
 <section class="card"><div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-building"/></svg></span>By partner</h2></div>{% include "reporting/_breakdown.html" with data=by_partner %}</section>
 <section class="card"><div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg></span>By cohort</h2></div>{% include "reporting/_breakdown.html" with data=by_cohort %}</section>
 </div>
-<details class="card"><summary>How each figure is calculated</summary><dl>{% for k, v in definitions.items %}<dt style="font-weight:600;margin-top:.6rem">{{ k|cut:"_"|capfirst }}</dt><dd style="margin:0">{{ v }}</dd>{% endfor %}</dl>
-<p class="small muted">CSV export contains programme state only — never reflections, answers or quiz scores. Cells that start with = + - @ are prefixed so spreadsheets do not run them as formulas.</p></details>
+<details class="card definitions"><summary>How each figure is calculated</summary>
+  <dl class="def-list">{% for k, v in definitions.items %}<div><dt>{{ k|words }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+  <p class="note-muted"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>The CSV download contains programme progress only, never reflections, answers or quiz scores. Cells that start with = + - @ are prefixed so spreadsheets do not run them as formulas.</span></p>
+</details>
 {% endblock %}

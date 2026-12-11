@@ -10,8 +10,8 @@
   {% else %}
   <p class="lede">You keep the same account. After an administrator approves you and links you to a partner, you can create cohorts.</p>
   <form method="post" class="card">{% csrf_token %}
-    {% include "partials/field.html" with name="note" label="Which church, school or ministry will you serve with?" type="textarea" %}
-    <div class="form-actions"><button class="btn btn-block">Send application</button></div>
+    {% include "partials/field.html" with name="note" label="Which church, school or ministry will you serve with?" type="textarea" hint="Tell the administrator who you serve with and your role there. This helps them link you to the right partner." %}
+    <div class="form-foot"><a class="btn btn-secondary" href="{% url 'accounts:profile' %}">Cancel</a><button class="btn">Send application</button></div>
   </form>
   {% endif %}
 </div>

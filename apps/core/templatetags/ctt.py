@@ -1,6 +1,7 @@
 from django import template
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils.html import conditional_escape, format_html
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -17,6 +18,28 @@ def get(mapping, key):
             return mapping[key]
         except (KeyError, IndexError, TypeError):
             return None
+
+
+@register.simple_tag
+def field_label(label, required=False):
+    """Label text with a styled required star, or "(optional)" turned into a small tag."""
+    text = str(label or "").strip()
+    optional = text.lower().endswith("(optional)")
+    if optional:
+        text = text[: -len("(optional)")].rstrip()
+    out = conditional_escape(text)
+    if required:
+        out += mark_safe(' <span class="req" aria-hidden="true">*</span>')
+    elif optional:
+        out += mark_safe(' <span class="opt">optional</span>')
+    return mark_safe(out)
+
+
+@register.filter
+def words(key):
+    """Turn a code name into words: "unique_participants" -> "Unique participants"."""
+    text = str(key or "").replace("_", " ").strip()
+    return text[:1].upper() + text[1:]
 
 
 @register.filter

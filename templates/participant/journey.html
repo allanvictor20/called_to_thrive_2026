@@ -68,10 +68,17 @@
     </details>
     {% endif %}
     {% if enrollment.status == "active" %}
-    <details class="disclosure disclosure-danger" style="margin-top:1.5rem"><summary>Leave this cohort</summary>
-      <form method="post" action="{% url 'participant:withdraw' enrollment.pk %}">{% csrf_token %}<p class="small">Leaving keeps all your work. You can rejoin later with a join code.</p><button class="btn btn-danger btn-small">Leave cohort</button></form>
-    </details>
+    <div style="margin-top:1.5rem"><button type="button" class="btn btn-small btn-danger" data-dialog-open="leave-cohort">Leave this cohort</button></div>
     {% endif %}
   </aside>
 </div>
+<dialog class="modal" id="leave-cohort" aria-labelledby="leave-cohort-title">
+  <form method="post" class="modal-card" novalidate action="{% url 'participant:withdraw' enrollment.pk %}">{% csrf_token %}
+    <header class="modal-head"><div><h2 id="leave-cohort-title">Leave {{ enrollment.cohort.name }}?</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <p class="modal-text">Leaving keeps all your work. You can rejoin later with a join code from your facilitator.</p>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Stay</button><button class="btn btn-danger-solid">Yes, leave</button></footer>
+  </form>
+</dialog>
 {% endblock %}

@@ -10,7 +10,7 @@
 </header>
 <div class="split">
 <section class="card">
-  <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Linked facilitators</h2></div>
+  <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Linked facilitators</h2>{% if candidates %}<button type="button" class="btn btn-small btn-secondary" data-dialog-open="link-facilitator"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Link</button>{% endif %}</div>
   {% if affiliations %}
   <ul class="item-list">
   {% for a in affiliations %}<li>
@@ -20,13 +20,7 @@
     <form method="post" class="il-actions">{% csrf_token %}<input type="hidden" name="user" value="{{ a.facilitator_user.pk }}">{% if a.status == "active" %}<button class="btn btn-small btn-danger" name="action" value="deactivate">Unlink</button>{% else %}<button class="btn btn-small btn-secondary" name="action" value="activate">Link again</button>{% endif %}</form>
   </li>{% endfor %}
   </ul>
-  {% else %}{% empty_state "users" "No facilitators linked" "Link a facilitator below so they can run cohorts for this partner." %}{% endif %}
-  {% if candidates %}
-  <form method="post" class="inline-form form-section">{% csrf_token %}<input type="hidden" name="action" value="activate">
-    <label for="fu" class="visually-hidden">Facilitator to link</label>
-    <select id="fu" name="user">{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }} ({{ c.facilitator_profile.get_approval_status_display|default:"no profile" }})</option>{% endfor %}</select>
-    <button class="btn">Link facilitator</button></form>
-  {% endif %}
+  {% else %}{% empty_state "users" "No facilitators linked" "Use Link to connect a facilitator so they can run cohorts for this partner." %}{% endif %}
 </section>
 <section class="card">
   <div class="card-head"><h2><span class="ci ci-orange"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg></span>Cohorts</h2></div>
@@ -38,4 +32,15 @@
   {% else %}{% empty_state "grid" "No cohorts yet" %}{% endif %}
 </section>
 </div>
+{% if candidates %}
+<dialog class="modal" id="link-facilitator" aria-labelledby="link-facilitator-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="activate">
+    <header class="modal-head"><div><h2 id="link-facilitator-title">Link a facilitator</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <div class="field"><label for="fu">Facilitator</label><p class="hint">Linked facilitators can run cohorts for {{ partner.name }}.</p><select id="fu" name="user">{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }} ({{ c.facilitator_profile.get_approval_status_display|default:"no profile" }})</option>{% endfor %}</select></div>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Link facilitator</button></footer>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}

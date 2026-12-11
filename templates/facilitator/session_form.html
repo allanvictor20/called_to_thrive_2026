@@ -6,24 +6,44 @@
 <p class="eyebrow">{{ cohort.name }}</p>
 <h1>{% if session %}Edit session{% else %}Schedule a session{% endif %}</h1>
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-<form method="post" class="card" novalidate>{% csrf_token %}
-  {% include "partials/field.html" with name="title" label="Title" value=data.title required=True hint="For example: Week 3 — Called to a Image" %}
-  <div class="field{% if errors.lesson %} has-error{% endif %}" data-field="lesson"><label for="id_lesson">Lesson (optional)</label>
-    <select id="id_lesson" name="lesson"><option value="">Orientation / no lesson</option>{% for l in lessons %}<option value="{{ l.pk }}" {% if data.lesson == l.pk|stringformat:"s" %}selected{% endif %}>{{ l.lesson_number }}. {{ l.title }}</option>{% endfor %}</select>
-    {% if errors.lesson %}<p class="error-text">{{ errors.lesson }}</p>{% endif %}</div>
-  <div class="grid">
-    {% include "partials/field.html" with name="starts_at" label="Starts" type="datetime-local" value=data.starts_at required=True hint="Kampala time (EAT)" %}
-    {% include "partials/field.html" with name="ends_at" label="Ends (optional)" type="datetime-local" value=data.ends_at %}
-  </div>
-  <fieldset class="field option-cards{% if errors.meeting_type %} has-error{% endif %}" data-field="meeting_type"><legend>Meeting type</legend>
-    <label class="choice"><input type="radio" name="meeting_type" value="physical" {% if data.meeting_type == "physical" %}checked{% endif %}> <span>Physical — needs a venue</span></label>
-    <label class="choice"><input type="radio" name="meeting_type" value="online" {% if data.meeting_type == "online" %}checked{% endif %}> <span>Online — needs a Google Meet link</span></label>
-    <label class="choice"><input type="radio" name="meeting_type" value="hybrid" {% if data.meeting_type == "hybrid" %}checked{% endif %}> <span>Hybrid — needs both</span></label>
-    {% if errors.meeting_type %}<p class="error-text">{{ errors.meeting_type }}</p>{% endif %}
+<form method="post" class="card form-card" novalidate>{% csrf_token %}
+  <p class="form-note">Fields marked <span class="req">*</span> are required.</p>
+  <fieldset class="form-block">
+    <legend class="fs-title"><span class="fs-num">1</span> What</legend>
+    {% include "partials/field.html" with name="title" label="Title" value=data.title required=True errors=errors hint="For example: Week 3 — Called to a Image" %}
+    <div class="field{% if errors.lesson %} has-error{% endif %}" data-field="lesson"><label for="id_lesson">Lesson <span class="opt">optional</span></label>
+      <select id="id_lesson" name="lesson"><option value="">Orientation / no lesson</option>{% for l in lessons %}<option value="{{ l.pk }}" {% if data.lesson == l.pk|stringformat:"s" %}selected{% endif %}>{{ l.lesson_number }}. {{ l.title }}</option>{% endfor %}</select>
+      {% if errors.lesson %}<p class="error-text">{{ errors.lesson }}</p>{% endif %}</div>
   </fieldset>
-  {% include "partials/field.html" with name="venue" label="Venue" value=data.venue %}
-  {% include "partials/field.html" with name="meet_url" label="Google Meet link" type="url" value=data.meet_url hint="Create the meeting in Google Meet and paste its link. This app does not create meetings or record attendance automatically." %}
-  <button class="btn btn-block">Save session</button>
+  <fieldset class="form-block">
+    <legend class="fs-title"><span class="fs-num">2</span> When <span class="fs-aside">Kampala time (EAT)</span></legend>
+    <div class="form-grid">
+      {% include "partials/field.html" with name="starts_at" label="Starts" type="datetime-local" value=data.starts_at required=True errors=errors %}
+      {% include "partials/field.html" with name="ends_at" label="Ends (optional)" type="datetime-local" value=data.ends_at errors=errors %}
+    </div>
+  </fieldset>
+  <fieldset class="form-block">
+    <legend class="fs-title"><span class="fs-num">3</span> Where</legend>
+    <div class="field option-cards{% if errors.meeting_type %} has-error{% endif %}" data-field="meeting_type" role="radiogroup" aria-labelledby="smt-label">
+      <p class="label" id="smt-label">Meeting type <span class="req" aria-hidden="true">*</span></p>
+      <div class="choice-row">
+        <label class="choice"><input type="radio" name="meeting_type" value="physical" {% if data.meeting_type == "physical" %}checked{% endif %}> <span><b>Physical</b><span class="choice-sub">Needs a venue</span></span></label>
+        <label class="choice"><input type="radio" name="meeting_type" value="online" {% if data.meeting_type == "online" %}checked{% endif %}> <span><b>Online</b><span class="choice-sub">Needs a Google Meet link</span></span></label>
+        <label class="choice"><input type="radio" name="meeting_type" value="hybrid" {% if data.meeting_type == "hybrid" %}checked{% endif %}> <span><b>Hybrid</b><span class="choice-sub">Needs both</span></span></label>
+      </div>
+      {% if errors.meeting_type %}<p class="error-text">{{ errors.meeting_type }}</p>{% endif %}
+    </div>
+    <div data-show-if="meeting_type:physical,hybrid">
+    {% include "partials/field.html" with name="venue" label="Venue" value=data.venue errors=errors placeholder="For example: Church hall, Room 4" %}
+    </div>
+    <div data-show-if="meeting_type:online,hybrid">
+    {% include "partials/field.html" with name="meet_url" label="Google Meet link" type="url" value=data.meet_url errors=errors placeholder="https://meet.google.com/abc-defg-hij" hint="Create the meeting in Google Meet and paste its link here. This app does not create meetings or take attendance automatically." %}
+    </div>
+  </fieldset>
+  <div class="form-foot">
+    <a class="btn btn-secondary" href="{% if session %}{% url 'facilitator:attendance' session.pk %}{% else %}{% url 'facilitator:cohort' cohort.pk %}{% endif %}">Cancel</a>
+    <button class="btn">Save session</button>
+  </div>
 </form>
 </div>
 {% endblock %}

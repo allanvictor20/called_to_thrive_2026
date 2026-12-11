@@ -3,7 +3,8 @@
 {% block content %}
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
 <div class="page-head"><div><p class="eyebrow">Invite participants</p><h1>Join codes</h1>
-  <p class="muted" style="margin:0">Participants enter a join code to add themselves to this cohort.</p></div></div>
+  <p class="muted" style="margin:0">Participants enter a join code to add themselves to this cohort.</p></div>
+  <div class="ph-actions"><button type="button" class="btn" data-dialog-open="new-code"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Create a join code</button></div></div>
 {% include "facilitator/_cohort_nav.html" %}
 
 {% if new_code %}
@@ -18,9 +19,6 @@
   <p class="small muted" style="margin:.25rem 0 0">Link: <code class="link-text">{{ new_link }}</code></p>
 </div>
 {% endif %}
-{% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-
-<div class="split">
 <section>
   <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg> Your codes</h2>
   <ul class="code-list">
@@ -36,15 +34,17 @@
   {% empty %}<li class="muted small">No join codes yet. Create one to invite your group.</li>{% endfor %}
   </ul>
 </section>
-<aside>
-  <form method="post" class="card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="create">
-    <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Create a join code</h2>
-    {% include "partials/field.html" with name="expires_on" label="Expires after (optional)" type="date" value=data.expires_on %}
-    {% include "partials/field.html" with name="max_uses" label="Number of seats (optional)" type="number" value=data.max_uses hint="Leave blank for no limit." %}
-    <button class="btn btn-block">Create code</button>
+<dialog class="modal" id="new-code" aria-labelledby="new-code-title"{% if error_message %} data-open{% endif %}>
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="create">
+    <header class="modal-head"><div><h2 id="new-code-title">Create a join code</h2><p>The code is shown once, right after you create it.</p></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
+      {% include "partials/field.html" with name="expires_on" label="Expires after (optional)" type="date" value=data.expires_on errors=errors hint="Leave blank to keep it open until you withdraw it." %}
+      {% include "partials/field.html" with name="max_uses" label="Number of seats (optional)" type="number" value=data.max_uses errors=errors hint="How many people can join with it. Leave blank for no limit." %}
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Create code</button></footer>
   </form>
-</aside>
-</div>
+</dialog>
 {% endblock %}
 {% block scripts %}
 <script>

@@ -8,30 +8,49 @@
 <p class="lede">You will be the lead facilitator. The curriculum version is fixed for the life of the cohort.</p>
 {% if not partners %}<div class="alert alert-warning">You are not affiliated with any partner yet. Ask an administrator to link you to your church, school or ministry.</div>{% endif %}
 {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-<form method="post" class="card" novalidate>{% csrf_token %}
-  {% include "partials/field.html" with name="name" label="Cohort name" value=data.name required=True hint="For example: Kampala Youth — Term 1 2027" %}
-  <div class="field{% if errors.partner %} has-error{% endif %}" data-field="partner"><label for="id_partner">Partner *</label>
-    <select id="id_partner" name="partner" required><option value="">— Choose —</option>{% for p in partners %}<option value="{{ p.pk }}" {% if data.partner == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
-    {% if errors.partner %}<p class="error-text">{{ errors.partner }}</p>{% endif %}{% if errors.facilitator %}<p class="error-text">{{ errors.facilitator }}</p>{% endif %}</div>
-  <div class="field{% if errors.district %} has-error{% endif %}" data-field="district"><label for="id_district">Delivery district *</label>
-    <p class="hint">Where the group meets. This can differ from the partner's headquarters.</p>
-    <select id="id_district" name="district" required><option value="">— Choose —</option>{% for d in districts %}<option value="{{ d.pk }}" {% if data.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }} ({{ d.region.name }})</option>{% endfor %}</select>
-    {% if errors.district %}<p class="error-text">{{ errors.district }}</p>{% endif %}</div>
-  <div class="field{% if errors.curriculum_version %} has-error{% endif %}" data-field="curriculum_version"><label for="id_cv">Curriculum version *</label>
-    <select id="id_cv" name="curriculum_version" required>{% for v in versions %}<option value="{{ v.pk }}" {% if data.curriculum_version == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.title }} ({{ v.code }})</option>{% endfor %}</select>
-    {% if errors.curriculum_version %}<p class="error-text">{{ errors.curriculum_version }}</p>{% endif %}</div>
-  <div class="grid">
-    {% include "partials/field.html" with name="start_date" label="Start date" type="date" value=data.start_date required=True %}
-    {% include "partials/field.html" with name="end_date" label="End date (optional)" type="date" value=data.end_date %}
+<form method="post" class="card form-card" novalidate>{% csrf_token %}
+  <p class="form-note">Fields marked <span class="req">*</span> are required.</p>
+  <fieldset class="form-block">
+    <legend class="fs-title"><span class="fs-num">1</span> About the cohort</legend>
+    {% include "partials/field.html" with name="name" label="Cohort name" value=data.name required=True errors=errors hint="For example: Kampala Youth — Term 1 2027" %}
+    <div class="field{% if errors.partner or errors.facilitator %} has-error{% endif %}" data-field="partner"><label for="id_partner">Partner <span class="req" aria-hidden="true">*</span></label>
+      <p class="hint">The church, school or ministry hosting this group.</p>
+      <select id="id_partner" name="partner" required><option value="">Choose a partner</option>{% for p in partners %}<option value="{{ p.pk }}" {% if data.partner == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+      {% if errors.partner %}<p class="error-text">{{ errors.partner }}</p>{% endif %}{% if errors.facilitator %}<p class="error-text">{{ errors.facilitator }}</p>{% endif %}</div>
+    <div class="field{% if errors.district %} has-error{% endif %}" data-field="district"><label for="id_district">Delivery district <span class="req" aria-hidden="true">*</span></label>
+      <p class="hint">Where the group meets. This can differ from the partner's headquarters.</p>
+      <select id="id_district" name="district" required><option value="">Choose a district</option>{% for d in districts %}<option value="{{ d.pk }}" {% if data.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }} ({{ d.region.name }})</option>{% endfor %}</select>
+      {% if errors.district %}<p class="error-text">{{ errors.district }}</p>{% endif %}</div>
+    <div class="field{% if errors.curriculum_version %} has-error{% endif %}" data-field="curriculum_version"><label for="id_cv">Curriculum version <span class="req" aria-hidden="true">*</span></label>
+      <p class="hint">This cannot be changed after the cohort is created.</p>
+      <select id="id_cv" name="curriculum_version" required>{% for v in versions %}<option value="{{ v.pk }}" {% if data.curriculum_version == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.title }} ({{ v.code }})</option>{% endfor %}</select>
+      {% if errors.curriculum_version %}<p class="error-text">{{ errors.curriculum_version }}</p>{% endif %}</div>
+  </fieldset>
+  <fieldset class="form-block">
+    <legend class="fs-title"><span class="fs-num">2</span> Dates</legend>
+    <div class="form-grid">
+      {% include "partials/field.html" with name="start_date" label="Start date" type="date" value=data.start_date required=True errors=errors %}
+      {% include "partials/field.html" with name="end_date" label="End date (optional)" type="date" value=data.end_date errors=errors %}
+    </div>
+  </fieldset>
+  <fieldset class="form-block">
+    <legend class="fs-title"><span class="fs-num">3</span> How the group meets</legend>
+    <div class="field option-cards{% if errors.default_meeting_type %} has-error{% endif %}" data-field="default_meeting_type" role="radiogroup" aria-labelledby="mt-label">
+      <p class="label" id="mt-label">Usual meeting type <span class="req" aria-hidden="true">*</span></p>
+      <div class="choice-row">
+        <label class="choice"><input type="radio" name="default_meeting_type" value="physical" {% if data.default_meeting_type == "physical" or not data.default_meeting_type %}checked{% endif %}> <span><b>Physical</b><span class="choice-sub">In a room together</span></span></label>
+        <label class="choice"><input type="radio" name="default_meeting_type" value="online" {% if data.default_meeting_type == "online" %}checked{% endif %}> <span><b>Online</b><span class="choice-sub">On Google Meet</span></span></label>
+        <label class="choice"><input type="radio" name="default_meeting_type" value="hybrid" {% if data.default_meeting_type == "hybrid" %}checked{% endif %}> <span><b>Hybrid</b><span class="choice-sub">Some in the room, some online</span></span></label>
+      </div>
+      {% if errors.default_meeting_type %}<p class="error-text">{{ errors.default_meeting_type }}</p>{% endif %}</div>
+    <div data-show-if="default_meeting_type:online,hybrid">
+    {% include "partials/field.html" with name="default_meet_url" label="Default Google Meet link (optional)" type="url" value=data.default_meet_url errors=errors placeholder="https://meet.google.com/abc-defg-hij" hint="Used for new sessions. You can change it on each session." %}
+    </div>
+  </fieldset>
+  <div class="form-foot">
+    <a class="btn btn-secondary" href="{% url 'facilitator:cohorts' %}">Cancel</a>
+    <button class="btn">Create cohort</button>
   </div>
-  <div class="field{% if errors.default_meeting_type %} has-error{% endif %}" data-field="default_meeting_type"><label for="id_mt">Usual meeting type *</label>
-    <select id="id_mt" name="default_meeting_type" required>
-      <option value="physical" {% if data.default_meeting_type == "physical" %}selected{% endif %}>Physical</option>
-      <option value="online" {% if data.default_meeting_type == "online" %}selected{% endif %}>Online (Google Meet)</option>
-      <option value="hybrid" {% if data.default_meeting_type == "hybrid" %}selected{% endif %}>Hybrid</option></select>
-    {% if errors.default_meeting_type %}<p class="error-text">{{ errors.default_meeting_type }}</p>{% endif %}</div>
-  {% include "partials/field.html" with name="default_meet_url" label="Default Google Meet link (optional)" type="url" value=data.default_meet_url hint="https://meet.google.com/abc-defg-hij" %}
-  <button class="btn btn-block">Create cohort</button>
 </form>
 </div>
 {% endblock %}

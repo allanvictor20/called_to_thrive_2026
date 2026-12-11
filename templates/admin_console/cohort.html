@@ -6,6 +6,7 @@
 <header class="page-head">
   <div><p class="eyebrow">{{ cohort.partner.name }} · {{ cohort.district.name }}, {{ cohort.district.region.name }}</p><h1>{{ cohort.name }}</h1>
     <p class="ph-sub">{% status_badge cohort.status cohort.get_status_display %} · {{ cohort.curriculum_version.code }} · starts {{ cohort.start_date|date:"j M Y" }}</p></div>
+  {% if transitions %}<div class="ph-actions"><button type="button" class="btn btn-secondary" data-dialog-open="correct-status"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg> Correct the status</button></div>{% endif %}
 </header>
 {% include "admin_console/_stats.html" %}
 <p class="visibility"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Administrators see programme progress only. Personal reflections and answers are never shown here.</span></p>
@@ -29,16 +30,20 @@
     <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Facilitators</h2></div>
     <ul class="item-list">{% for a in facilitators %}<li>{% avatar a.facilitator_user %}<span class="il-main"><span class="il-title">{{ a.facilitator_user.full_name }}</span></span>{% status_badge a.assignment_role a.get_assignment_role_display %}</li>{% endfor %}</ul>
   </section>
-  {% if transitions %}
-  <form method="post" class="card">{% csrf_token %}
-    <div class="card-head"><h2><span class="ci ci-orange"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg></span>Correct the status</h2></div>
-    <div class="field"><label for="ts">Change to</label><select id="ts" name="to_status">{% for t in transitions %}<option value="{{ t }}">{{ t|capfirst }}</option>{% endfor %}</select></div>
-    <label class="choice"><input type="checkbox" name="reviewed" value="1"> <span>I reviewed participant eligibility</span></label>
-    {% include "partials/field.html" with name="reason" label="Reason (recorded in the history)" type="textarea" %}
-    <button class="btn btn-block">Change status</button>
-  </form>
-  {% endif %}
   <details class="card"><summary>Status history</summary><ul class="small" style="margin-top:.6rem">{% for ev in events %}<li>{{ ev.created_at|date:"j M Y H:i" }}: {{ ev.from_status|default:"—" }} → <b>{{ ev.to_status }}</b> by {{ ev.changed_by.full_name }}{% if ev.reason %} — {{ ev.reason }}{% endif %}</li>{% endfor %}</ul></details>
 </aside>
 </div>
+{% if transitions %}
+<dialog class="modal" id="correct-status" aria-labelledby="correct-status-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}
+    <header class="modal-head"><div><h2 id="correct-status-title">Correct the status</h2><p>Use this only to fix a mistake. Every change is recorded.</p></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <div class="field"><label for="ts">Change to</label><select id="ts" name="to_status">{% for t in transitions %}<option value="{{ t }}">{{ t|capfirst }}</option>{% endfor %}</select></div>
+      <label class="choice"><input type="checkbox" name="reviewed" value="1"> <span>I reviewed participant eligibility</span></label>
+      {% include "partials/field.html" with name="reason" label="Reason" type="textarea" hint="Recorded in the status history." %}
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Change status</button></footer>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}

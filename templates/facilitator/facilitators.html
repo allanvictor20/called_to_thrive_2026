@@ -3,27 +3,35 @@
 {% block title %}Facilitators · {{ cohort.name }}{% endblock %}
 {% block content %}
 <a class="crumb" href="{% url 'facilitator:cohort' cohort.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ cohort.name }}</a>
-<div class="page-head"><div><p class="eyebrow">Team</p><h1>Facilitators</h1></div></div>
+<div class="page-head"><div><p class="eyebrow">Team</p><h1>Facilitators</h1><p class="ph-sub">The people leading {{ cohort.name }} with you.</p></div>
+  {% if candidates %}<div class="ph-actions"><button type="button" class="btn" data-dialog-open="add-facilitator"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add a facilitator</button></div>{% endif %}</div>
 {% include "facilitator/_cohort_nav.html" %}
-<div class="split">
-<section>
-  <ul class="person-list">
+<section class="card">
+  <ul class="item-list">
   {% for a in assigned %}<li>
     {% avatar a.facilitator_user %}
-    <span class="pl-main"><b>{{ a.facilitator_user.full_name }}</b><span class="badge {% if a.assignment_role == 'lead' %}badge-teal{% endif %}">{{ a.assignment_role|capfirst }}</span></span>
-    {% if a.assignment_role != "lead" %}<form method="post">{% csrf_token %}<input type="hidden" name="user" value="{{ a.facilitator_user.pk }}"><input type="hidden" name="action" value="end"><button class="btn btn-small btn-danger">Remove</button></form>{% endif %}
+    <span class="il-main"><span class="il-title">{{ a.facilitator_user.full_name }}</span></span>
+    <span class="il-actions">{% status_badge a.assignment_role a.get_assignment_role_display %}
+    {% if a.assignment_role != "lead" %}<form method="post">{% csrf_token %}<input type="hidden" name="user" value="{{ a.facilitator_user.pk }}"><input type="hidden" name="action" value="end"><button class="btn btn-small btn-danger">Remove</button></form>{% endif %}</span>
   </li>{% endfor %}
   </ul>
+  {% if not candidates %}<p class="note-muted" style="margin-top:1rem"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>No other approved facilitators are linked to {{ cohort.partner.name }}. An administrator can link more facilitators to this partner.</span></p>{% endif %}
 </section>
-<aside>
-<form method="post" class="card">{% csrf_token %}
-  <h2 class="section-title"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add a facilitator</h2>
-  {% if candidates %}
-  <div class="field"><label for="user">Approved facilitator affiliated with {{ cohort.partner.name }}</label><select id="user" name="user">{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }}</option>{% endfor %}</select></div>
-  <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="assistant">Assistant</option><option value="lead">Lead (replaces current lead, who becomes assistant)</option></select></div>
-  <button class="btn btn-block">Assign</button>
-  {% else %}<p class="muted small" style="margin:0">No other approved facilitators are affiliated with {{ cohort.partner.name }}. An administrator can link more facilitators to this partner.</p>{% endif %}
-</form>
-</aside>
-</div>
+{% if candidates %}
+<dialog class="modal" id="add-facilitator" aria-labelledby="add-facilitator-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}
+    <header class="modal-head"><div><h2 id="add-facilitator-title">Add a facilitator</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <div class="field"><label for="user">Facilitator</label><p class="hint">Approved facilitators linked to {{ cohort.partner.name }}.</p><select id="user" name="user">{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }}</option>{% endfor %}</select></div>
+      <fieldset class="field"><legend>Role</legend>
+        <div class="option-cards">
+          <label class="choice"><input type="radio" name="role" value="assistant" checked> <span><b>Assistant</b><br><span class="small muted">Helps run sessions and record attendance.</span></span></label>
+          <label class="choice"><input type="radio" name="role" value="lead"> <span><b>Lead</b><br><span class="small muted">Replaces the current lead, who becomes an assistant.</span></span></label>
+        </div>
+      </fieldset>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Assign</button></footer>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}
