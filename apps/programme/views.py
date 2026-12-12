@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.accounts import services as account_services
-from apps.accounts.models import FacilitatorProfile, User
+from apps.accounts.models import FacilitatorProfile, User, UserRole
 from apps.cohorts import services as cohort_services
 from apps.cohorts.models import Cohort
 from apps.cohorts.policies import require_admin
@@ -203,10 +203,13 @@ def administrators(request):
         except DomainError as exc:
             messages.error(request, exc.message)
             return redirect("admin_console:administrators")
-    admins = User.objects.filter(roles__role="admin").order_by("full_name").distinct()
+    admin_roles = UserRole.objects.filter(role=UserRole.ADMIN).select_related("user").order_by("user__full_name")
+    admins = [r.user for r in admin_roles]
+    admin_since = {r.user_id: r.created_at for r in admin_roles}
     configured = account_services.configured_admin_emails()
     return render(request, "admin_console/administrators.html", {
         "admins": admins,
+        "admin_since": admin_since,
         "configured": configured,
         "error_message": error_message,
         "errors": errors,

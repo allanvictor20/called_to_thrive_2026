@@ -8,20 +8,23 @@
   <div class="ph-actions"><button type="button" class="btn" data-dialog-open="add-admin"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add an administrator</button></div>
 </header>
 
-<section class="card">
-  <ul class="item-list">
-  {% for a in admins %}<li>
+<ul class="item-list">
+{% for a in admins %}
+  <li>
     {% avatar a %}
-    <span class="il-main"><span class="il-title">{{ a.full_name }}{% if a.pk == user.pk %} <span class="badge">You</span>{% endif %}</span><span class="il-meta">{{ a.email|default:a.phone_e164 }}</span></span>
+    <span class="il-main">
+      <span class="il-title">{{ a.full_name }} {% if a.pk == user.pk %}<span class="badge">You</span>{% endif %}</span>
+      <span class="il-meta">{{ a.contact_display }}{% with since=admin_since|get:a.pk %}{% if since %} · administrator since {{ since|date:"j M Y" }}{% endif %}{% endwith %}</span>
+    </span>
     <span class="il-actions">
-      {% if a.email|lower in configured %}<span class="badge badge-teal" title="Listed in DJANGO_ADMIN_EMAILS on the server">Set on Render</span>
+      {% if a.email|lower in configured %}<span class="badge badge-teal" title="Listed in DJANGO_ADMIN_EMAILS on Render">Set on Render</span>
       {% elif a.pk != user.pk and admins|length > 1 %}<button type="button" class="btn btn-small btn-danger" data-dialog-open="remove-{{ a.pk }}">Remove</button>{% endif %}
     </span>
-  </li>{% endfor %}
-  </ul>
-</section>
+  </li>
+{% endfor %}
+</ul>
 
-<details class="card definitions"><summary>How administrators are added</summary>
+<details class="card definitions" style="margin-top:1.25rem"><summary>How administrators are added</summary>
   <dl class="def-list">
     <div><dt>From this page</dt><dd>Use <b>Add an administrator</b>. The person must already have an account and have confirmed their email address.</dd></div>
     <div><dt>From Render (if nobody can sign in as admin)</dt><dd>Add their email to the <code>DJANGO_ADMIN_EMAILS</code> setting on Render (several emails separated by commas). The next time that person signs in with a confirmed email, they become an administrator. People added this way show <b>Set on Render</b> and can only be removed there.</dd></div>

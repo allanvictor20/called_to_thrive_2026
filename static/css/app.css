@@ -160,6 +160,9 @@ main:focus { outline: none; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .9rem 1rem; margin-bottom: 1.5rem; }
 .page-head h1 { margin-bottom: .25rem; }
 .page-head > div:first-child > :last-child { margin-bottom: 0; }
+/* Title block takes the room; actions keep to the right on wide screens and wrap below on phones. */
+.page-head > div:first-child { flex: 1 1 320px; min-width: 0; }
+.page-head > .ph-actions { flex: 0 0 auto; }
 .eyebrow { color: var(--brand-orange-ink); font-weight: 700; font-size: .76rem; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .35rem; }
 .lede { color: var(--ink-soft); font-size: 1.08rem; max-width: 62ch; }
 .muted { color: var(--muted); }
