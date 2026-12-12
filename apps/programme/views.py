@@ -66,21 +66,16 @@ def partners(request):
     require_admin(request.user)
     ctx = {"data": {}, "errors": {}}
     if request.method == "POST":
+        from . import services as geo
+
         ctx["data"] = request.POST
-        name = (request.POST.get("name") or "").strip()
-        otype = request.POST.get("organisation_type")
-        errors = {}
-        if not name:
-            errors["name"] = "Enter the partner's name."
-        if otype not in {"church", "school", "ministry", "other"}:
-            errors["organisation_type"] = "Choose a type."
-        if errors:
-            ctx["errors"], ctx["error_message"] = errors, "Please correct the highlighted fields."
-        else:
-            district = District.objects.filter(pk=request.POST.get("district")).first() if request.POST.get("district") else None
-            partner = Partner.objects.create(name=name, organisation_type=otype, district=district)
-            messages.success(request, "Partner added.")
+        try:
+            partner = geo.add_partner(request.user, request.POST.get("name"), request.POST.get("organisation_type"),
+                                      request.POST.get("district"))
+            messages.success(request, f"{partner.name} added.")
             return redirect("admin_console:partner", partner_id=partner.pk)
+        except ValidationFailed as exc:
+            ctx["errors"], ctx["error_message"] = exc.fields or {}, exc.message
     ctx["partners"] = Partner.objects.select_related("district").annotate(
         n_cohorts=Count("cohorts", distinct=True), n_facilitators=Count("affiliations", filter=Q(affiliations__status="active"), distinct=True)
     )
@@ -94,27 +89,57 @@ def partner_detail(request, partner_id):
     partner = Partner.objects.filter(pk=partner_id).first()
     if partner is None:
         raise NotFound("Partner not found.")
+    edit_error = None
     if request.method == "POST":
         action = request.POST.get("action")
+        from . import services as geo
+
         try:
-            if action == "archive":
-                partner.status = "archived" if partner.status == "active" else "active"
-                partner.save(update_fields=["status", "updated_at"])
-                messages.success(request, f"Partner {partner.status}.")
+            if action == "edit":
+                geo.update_partner(request.user, partner, request.POST.get("name"), request.POST.get("organisation_type"),
+                                   request.POST.get("district"))
+                messages.success(request, "Partner details saved.")
+            elif action == "archive":
+                geo.set_partner_status(request.user, partner, "archived")
+                messages.success(request, f"{partner.name} is archived. No new cohorts can be created for it.")
+            elif action == "reactivate":
+                geo.set_partner_status(request.user, partner, "active")
+                messages.success(request, f"{partner.name} is active again.")
+            elif action == "delete":
+                name = partner.name
+                geo.delete_partner(request.user, partner)
+                messages.success(request, f"{name} deleted.")
+                return redirect("admin_console:partners")
             else:
                 user = User.objects.filter(pk=request.POST.get("user")).first()
                 if user is None:
                     raise ValidationFailed("Choose a facilitator.")
                 account_services.set_affiliation(request.user, partner, user, active=(action != "deactivate"))
                 messages.success(request, "Affiliation updated.")
+        except ValidationFailed as exc:
+            if action == "edit":
+                edit_error = (exc.message, exc.fields or {}, request.POST)
+            else:
+                messages.error(request, exc.message)
+                return redirect("admin_console:partner", partner_id=partner.pk)
         except DomainError as exc:
             messages.error(request, exc.message)
-        return redirect("admin_console:partner", partner_id=partner.pk)
+            return redirect("admin_console:partner", partner_id=partner.pk)
+        else:
+            return redirect("admin_console:partner", partner_id=partner.pk)
+        partner.refresh_from_db()
     affiliations = PartnerFacilitator.objects.filter(partner=partner).select_related("facilitator_user__facilitator_profile")
     candidates = User.objects.filter(roles__role="facilitator").exclude(pk__in=[a.facilitator_user_id for a in affiliations if a.status == "active"]).select_related("facilitator_profile").order_by("full_name")
     return render(request, "admin_console/partner_detail.html", {
         "partner": partner, "affiliations": affiliations, "candidates": candidates,
         "cohorts": partner.cohorts.select_related("district").order_by("-start_date"),
+        "districts": District.objects.select_related("region"),
+        "edit_message": edit_error[0] if edit_error else None,
+        "errors": edit_error[1] if edit_error else {},
+        "data": edit_error[2] if edit_error else {
+            "name": partner.name, "organisation_type": partner.organisation_type,
+            "district": str(partner.district_id or ""),
+        },
     })
 
 

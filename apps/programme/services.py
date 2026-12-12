@@ -126,3 +126,77 @@ def get_district(pk) -> District:
     if district is None:
         raise NotFound("District not found.")
     return district
+
+
+# --------------------------------------------------------------------------- partners
+
+PARTNER_TYPES = {"church", "school", "ministry", "other"}
+
+
+def _partner_fields(name, organisation_type, district_id, exclude_pk=None):
+    from .models import Partner
+
+    errors = {}
+    name = " ".join((name or "").split())
+    if not name:
+        errors["name"] = "Enter the partner's name."
+    elif len(name) > 200:
+        errors["name"] = "Keep the name under 200 characters."
+    elif Partner.objects.filter(name__iexact=name).exclude(pk=exclude_pk).exists():
+        errors["name"] = "There is already a partner with this name."
+    if organisation_type not in PARTNER_TYPES:
+        errors["organisation_type"] = "Choose a type."
+    district = District.objects.filter(pk=district_id).first() if district_id else None
+    if district_id and district is None:
+        errors["district"] = "Choose a district from the list."
+    if errors:
+        raise ValidationFailed("Please correct the highlighted fields.", fields=errors)
+    return name, organisation_type, district
+
+
+@transaction.atomic
+def add_partner(actor, name, organisation_type, district_id):
+    from .models import Partner
+
+    _require_admin(actor)
+    name, organisation_type, district = _partner_fields(name, organisation_type, district_id)
+    return Partner.objects.create(name=name, organisation_type=organisation_type, district=district)
+
+
+@transaction.atomic
+def update_partner(actor, partner, name, organisation_type, district_id):
+    """Change a partner's name, type or headquarters district. Cohorts and reports follow automatically."""
+    _require_admin(actor)
+    partner.name, partner.organisation_type, partner.district = _partner_fields(
+        name, organisation_type, district_id, exclude_pk=partner.pk
+    )
+    partner.save(update_fields=["name", "organisation_type", "district", "updated_at"])
+    logger.info("partner_updated partner=%s by=%s", partner.pk, actor.pk)
+    return partner
+
+
+@transaction.atomic
+def set_partner_status(actor, partner, status):
+    _require_admin(actor)
+    if status not in {"active", "archived"}:
+        raise ValidationFailed("Unknown partner status.")
+    partner.status = status
+    partner.save(update_fields=["status", "updated_at"])
+    logger.info("partner_status partner=%s status=%s by=%s", partner.pk, status, actor.pk)
+    return partner
+
+
+@transaction.atomic
+def delete_partner(actor, partner):
+    """Only for a partner added by mistake: one with no cohorts. Its facilitator links go with it."""
+    from .models import PartnerFacilitator
+
+    _require_admin(actor)
+    n = partner.cohorts.count()
+    if n:
+        raise ValidationFailed(
+            f"{partner.name} has {n} cohort{'s' if n != 1 else ''}, so it cannot be deleted. Archive it instead."
+        )
+    PartnerFacilitator.objects.filter(partner=partner).delete()
+    partner.delete()
+    logger.info("partner_deleted partner=%s by=%s", partner.pk, actor.pk)

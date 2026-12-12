@@ -6,8 +6,13 @@
 <header class="page-head">
   <div><p class="eyebrow">{{ partner.get_organisation_type_display }}</p><h1>{{ partner.name }}</h1>
     <p class="ph-sub">{{ partner.district.name|default:"No HQ district" }} · {% status_badge partner.status partner.get_status_display %}</p></div>
-  <form method="post" class="ph-actions">{% csrf_token %}<button class="btn btn-secondary" name="action" value="archive">{% if partner.status == "active" %}Archive partner{% else %}Reactivate partner{% endif %}</button></form>
+  <div class="ph-actions">
+    <button type="button" class="btn btn-secondary" data-dialog-open="edit-partner"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg> Edit details</button>
+    {% if partner.status == "active" %}<button type="button" class="btn btn-secondary" data-dialog-open="archive-partner"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Archive</button>
+    {% else %}<form method="post">{% csrf_token %}<button class="btn" name="action" value="reactivate">Reactivate partner</button></form>{% endif %}
+  </div>
 </header>
+{% if partner.status == "archived" %}<div class="alert alert-info" role="status">This partner is archived. Its existing cohorts carry on, but no new cohorts can be created for it.</div>{% endif %}
 <div class="split">
 <section class="card">
   <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Linked facilitators</h2>{% if candidates %}<button type="button" class="btn btn-small btn-secondary" data-dialog-open="link-facilitator"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Link</button>{% endif %}</div>
@@ -40,6 +45,34 @@
       <div class="field"><label for="fu">Facilitator</label><p class="hint">Linked facilitators can run cohorts for {{ partner.name }}.</p><select id="fu" name="user">{% for c in candidates %}<option value="{{ c.pk }}">{{ c.full_name }} ({{ c.facilitator_profile.get_approval_status_display|default:"no profile" }})</option>{% endfor %}</select></div>
     </div>
     <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Link facilitator</button></footer>
+  </form>
+</dialog>
+{% endif %}
+
+<dialog class="modal" id="edit-partner" aria-labelledby="edit-partner-title"{% if edit_message %} data-open{% endif %}>
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}
+    <header class="modal-head"><div><h2 id="edit-partner-title">Edit partner details</h2><p>Cohorts, facilitators and reports follow these changes automatically.</p></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      {% if edit_message %}<div class="alert alert-error" role="alert">{{ edit_message }}</div>{% endif %}
+      {% include "partials/field.html" with name="name" idp="ep-" label="Name" value=data.name required=True errors=errors %}
+      <div class="field{% if errors.organisation_type %} has-error{% endif %}"><label for="ep-type">Type <span class="req" aria-hidden="true">*</span></label><select id="ep-type" name="organisation_type">{% for v, l in partner.TYPE_CHOICES %}<option value="{{ v }}" {% if data.organisation_type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% if errors.organisation_type %}<p class="error-text">{{ errors.organisation_type }}</p>{% endif %}</div>
+      <div class="field{% if errors.district %} has-error{% endif %}"><label for="ep-district">Headquarters district <span class="opt">optional</span></label><select id="ep-district" name="district"><option value="">Not set</option>{% for d in districts %}<option value="{{ d.pk }}" {% if data.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }} ({{ d.region.name }})</option>{% endfor %}</select>{% if errors.district %}<p class="error-text">{{ errors.district }}</p>{% endif %}</div>
+      {% if cohorts %}<p class="note-muted"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>This partner has cohorts, so it cannot be deleted. Archive it instead when it stops hosting groups.</span></p>{% endif %}
+    </div>
+    <footer class="modal-foot">
+      {% if not cohorts %}<button class="btn btn-danger foot-left" name="action" value="delete" formnovalidate>Delete partner</button>{% endif %}
+      <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn" name="action" value="edit">Save changes</button>
+    </footer>
+  </form>
+</dialog>
+{% if partner.status == "active" %}
+<dialog class="modal" id="archive-partner" aria-labelledby="archive-partner-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="archive">
+    <header class="modal-head"><div><h2 id="archive-partner-title">Archive {{ partner.name }}?</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <p class="modal-text">Its existing cohorts carry on as normal and its facilitators keep their access to them. No new cohorts can be created for this partner until you reactivate it.</p>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Keep active</button><button class="btn btn-danger-solid">Archive partner</button></footer>
   </form>
 </dialog>
 {% endif %}
