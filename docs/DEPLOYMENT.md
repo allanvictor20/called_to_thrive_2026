@@ -45,9 +45,25 @@ You don't need to set these yourself:
 - Render generates `DJANGO_SECRET_KEY`.
 - The app reads its own address from Render (`RENDER_EXTERNAL_HOSTNAME`), so you don't set `DJANGO_ALLOWED_HOSTS` either.
 
-## 3. Create your administrator account
+## 3. Make yourself an administrator
 
-The free plan has no command line inside Render. So you run this one command **from your own computer**, pointed at the Neon database. Use Command Prompt, in the project folder, with the virtual environment active:
+**The easy way (no database connection string needed):**
+
+1. On the live site, **sign up** like a normal participant with your own email address, and **open the confirmation email**. This needs email set up (see "Email" below). Until then, copy the confirmation link from Render's **Logs**.
+2. On Render, open the service, go to **Environment** and add:
+
+   | Key | Value |
+   |---|---|
+   | `DJANGO_ADMIN_EMAILS` | your email address (for several people, separate them with commas) |
+
+   Click **Save**. Render redeploys.
+3. Sign out and sign in again. You are now an administrator, and **Admin** appears in the sidebar.
+
+The role is only given to an account whose email address has been **confirmed**, so nobody can claim it just by signing up with your address.
+
+**Adding more administrators later:** no settings needed. An administrator opens **Admin → Administrators → Add an administrator** and types the email of someone who already has a confirmed account. They can be removed from the same page. The page never lets the last administrator be removed, or anyone remove themselves.
+
+**The command-line way** (handy on a brand-new database, or if email is not working yet): from your own computer, using the connection string from Neon's **Connect** button (it is also on Render under **Environment → DATABASE_URL**):
 
 ```cmd
 set "DATABASE_URL=postgresql://neondb_owner:AbC123@ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
@@ -57,21 +73,18 @@ python manage.py create_admin --email your.email@example.com --name "Your Name"
 
 - **Keep the quotes** around the whole `DATABASE_URL=...` part. Without them, Command Prompt treats the `&` in the address as "run another command".
 - `DJANGO_DEBUG=1` here only affects the command on your computer, not the live site.
-- It asks for a password. Typing shows nothing; that is normal.
-
-Then open the site and sign in with that email and password.
 
 **When you are done, close that Command Prompt window.** Otherwise, the next `python manage.py ...` you run in it changes the live database instead of your local one.
 
 ## 4. (Optional) Fill it with demo data
 
-To show OneHope what a busy programme looks like, run this in the same window as step 3:
+To show OneHope what a busy programme looks like, run this from your computer, with `DATABASE_URL` and `DJANGO_DEBUG` set as in the command-line way of step 3:
 
 ```cmd
 python manage.py seed_showcase --force
 ```
 
-This creates the fictional demo accounts (password `Thrive-demo-2026`) **on the live site**. That is fine for a demonstration. Before real participants use the app, start again with a clean database: in Neon, create a new branch or database, and put its connection string in Render's `DATABASE_URL`.
+Run it from your computer exactly like the command-line way in step 3. It creates the fictional demo accounts (password `Thrive-demo-2026`) **on the live site**. That is fine for a demonstration. Before real participants use the app, start again with a clean database: in Neon, create a new branch or database, and put its connection string in Render's `DATABASE_URL`.
 
 ## 5. Updating the site later
 

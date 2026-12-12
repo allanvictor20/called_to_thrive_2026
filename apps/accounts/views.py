@@ -76,6 +76,8 @@ def login_view(request):
             ctx["error_message"] = "That contact and password do not match an active account."
             return render(request, "accounts/login.html", ctx, status=401)
         login(request, user)  # rotates the session key
+        if services.apply_configured_admin(user):
+            messages.success(request, "You are now an administrator of Called to Thrive.")
         return redirect(_safe_next(request))
     return render(request, "accounts/login.html", ctx)
 
@@ -112,6 +114,8 @@ def verify_email(request, token):
     if user is None:
         return render(request, "accounts/verify_failed.html", status=400)
     messages.success(request, "Your email address is verified.")
+    if services.apply_configured_admin(user):
+        messages.success(request, "You are now an administrator of Called to Thrive.")
     if request.user.is_authenticated:
         return redirect("core:home")
     return redirect("accounts:login")

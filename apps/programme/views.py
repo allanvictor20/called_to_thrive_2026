@@ -174,3 +174,41 @@ def cohort_oversight(request, cohort_id):
             facilitator_profile__approval_status="approved", affiliations__partner=cohort.partner, affiliations__status="active",
         ).exclude(pk=getattr(cohort.lead, "pk", None)).order_by("full_name").distinct(),
     })
+
+
+@login_required
+def administrators(request):
+    require_admin(request.user)
+    error_message, errors, data = None, {}, {}
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "add":
+                data = {"email": request.POST.get("email", "")}
+                target = account_services.grant_admin_by_email(request.user, data["email"])
+                messages.success(request, f"{target.full_name} is now an administrator.")
+                return redirect("admin_console:administrators")
+            if action == "remove":
+                target = User.objects.filter(pk=request.POST.get("user")).first()
+                if target is None:
+                    raise NotFound("Account not found.")
+                account_services.revoke_admin(request.user, target)
+                messages.success(request, f"{target.full_name} is no longer an administrator.")
+                return redirect("admin_console:administrators")
+        except ValidationFailed as exc:
+            error_message, errors = exc.message, exc.fields or {}
+            if action == "remove":
+                messages.error(request, exc.message)
+                return redirect("admin_console:administrators")
+        except DomainError as exc:
+            messages.error(request, exc.message)
+            return redirect("admin_console:administrators")
+    admins = User.objects.filter(roles__role="admin").order_by("full_name").distinct()
+    configured = account_services.configured_admin_emails()
+    return render(request, "admin_console/administrators.html", {
+        "admins": admins,
+        "configured": configured,
+        "error_message": error_message,
+        "errors": errors,
+        "data": data,
+    })

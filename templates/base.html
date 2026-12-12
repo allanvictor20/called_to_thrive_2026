@@ -89,6 +89,7 @@
         <a href="{% url 'admin_console:facilitators' %}" {% if ns == "admin_console" and url_name == "facilitators" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Facilitators</a>
         <a href="{% url 'admin_console:partners' %}" {% if url_name == "partners" or url_name == "partner" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-building"/></svg>Partners</a>
         <a href="{% url 'admin_console:geography' %}" {% if url_name == "geography" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-map"/></svg>Regions &amp; districts</a>
+        <a href="{% url 'admin_console:administrators' %}" {% if url_name == "administrators" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Administrators</a>
         <a href="{% url 'reporting:programme' %}" {% if ns == "reporting" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Reports</a>
       {% endif %}
     </nav>

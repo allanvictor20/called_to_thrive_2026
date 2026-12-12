@@ -281,3 +281,66 @@ def photo_versions(user_ids) -> dict[str, object]:
         str(pk): ts
         for pk, ts in User.objects.filter(pk__in=list(user_ids), photo_updated_at__isnull=False).values_list("pk", "photo_updated_at")
     }
+
+
+# --------------------------------------------------------------------------- administrators
+
+
+def configured_admin_emails() -> set[str]:
+    return {normalize_email(e) for e in getattr(settings, "ADMIN_EMAILS", []) if e}
+
+
+def apply_configured_admin(user: User) -> bool:
+    """Give the admin role to an account whose email is listed in DJANGO_ADMIN_EMAILS.
+
+    Only for a verified email address on an active account, so nobody can claim the role
+    just by registering with that address: they would have to open its inbox first."""
+    if not (user and user.email and user.email_verified_at and user.status == "active"):
+        return False
+    if normalize_email(user.email) not in configured_admin_emails() or user.is_admin:
+        return False
+    UserRole.objects.get_or_create(user=user, role=UserRole.ADMIN)
+    user._role_cache = None
+    logger.info("admin_granted user=%s by=DJANGO_ADMIN_EMAILS", user.pk)
+    return True
+
+
+@transaction.atomic
+def grant_admin_by_email(actor: User, email: str) -> User:
+    if not actor.is_admin:
+        raise Forbidden("Only administrators can add administrators.")
+    email = normalize_email(email)
+    target = User.objects.filter(email__iexact=email).first() if email else None
+    if target is None:
+        raise ValidationFailed(
+            "No account uses that email. Ask the person to sign up first, then add them.", fields={"email": "No account found."}
+        )
+    if target.status != "active":
+        raise ValidationFailed("That account is not active.", fields={"email": "Account not active."})
+    if not target.email_verified_at:
+        raise ValidationFailed(
+            "That person has not confirmed their email address yet. Ask them to open the confirmation email first.",
+            fields={"email": "Email not confirmed yet."},
+        )
+    UserRole.objects.get_or_create(user=target, role=UserRole.ADMIN)
+    target._role_cache = None
+    logger.info("admin_granted user=%s by=%s", target.pk, actor.pk)
+    return target
+
+
+@transaction.atomic
+def revoke_admin(actor: User, target: User) -> None:
+    if not actor.is_admin:
+        raise Forbidden("Only administrators can remove administrators.")
+    if target.pk == actor.pk:
+        raise ValidationFailed("You cannot remove your own administrator role. Ask another administrator.")
+    if target.email and normalize_email(target.email) in configured_admin_emails():
+        raise ValidationFailed(
+            f"{target.full_name} is listed in DJANGO_ADMIN_EMAILS on the server, so they would get the role back at their next "
+            "sign-in. Remove their email from that setting on Render first."
+        )
+    admins = UserRole.objects.select_for_update().filter(role=UserRole.ADMIN)
+    if admins.count() <= 1:
+        raise ValidationFailed("The programme must keep at least one administrator.")
+    UserRole.objects.filter(user=target, role=UserRole.ADMIN).delete()
+    logger.info("admin_revoked user=%s by=%s", target.pk, actor.pk)

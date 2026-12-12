@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ctt %}
+{% block title %}Administrators{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">OneHope administrator</p><h1>Administrators</h1>
+    <p class="ph-sub">Administrators can approve facilitators, manage partners and see programme-wide reports. Add only people OneHope trusts with that.</p></div>
+  <div class="ph-actions"><button type="button" class="btn" data-dialog-open="add-admin"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Add an administrator</button></div>
+</header>
+
+<section class="card">
+  <ul class="item-list">
+  {% for a in admins %}<li>
+    {% avatar a %}
+    <span class="il-main"><span class="il-title">{{ a.full_name }}{% if a.pk == user.pk %} <span class="badge">You</span>{% endif %}</span><span class="il-meta">{{ a.email|default:a.phone_e164 }}</span></span>
+    <span class="il-actions">
+      {% if a.email|lower in configured %}<span class="badge badge-teal" title="Listed in DJANGO_ADMIN_EMAILS on the server">Set on Render</span>
+      {% elif a.pk != user.pk and admins|length > 1 %}<button type="button" class="btn btn-small btn-danger" data-dialog-open="remove-{{ a.pk }}">Remove</button>{% endif %}
+    </span>
+  </li>{% endfor %}
+  </ul>
+</section>
+
+<details class="card definitions"><summary>How administrators are added</summary>
+  <dl class="def-list">
+    <div><dt>From this page</dt><dd>Use <b>Add an administrator</b>. The person must already have an account and have confirmed their email address.</dd></div>
+    <div><dt>From Render (if nobody can sign in as admin)</dt><dd>Add their email to the <code>DJANGO_ADMIN_EMAILS</code> setting on Render (several emails separated by commas). The next time that person signs in with a confirmed email, they become an administrator. People added this way show <b>Set on Render</b> and can only be removed there.</dd></div>
+    <div><dt>From the command line</dt><dd><code>python manage.py create_admin --email …</code> still works, for example on a new installation.</dd></div>
+  </dl>
+</details>
+
+<dialog class="modal" id="add-admin" aria-labelledby="add-admin-title"{% if error_message %} data-open{% endif %}>
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="add">
+    <header class="modal-head"><div><h2 id="add-admin-title">Add an administrator</h2><p>They will see the admin pages the next time they open the app.</p></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
+      {% include "partials/field.html" with name="email" label="Their email address" type="email" value=data.email required=True errors=errors hint="They must already have an account and have confirmed this email address." autocomplete="off" %}
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button class="btn">Add administrator</button></footer>
+  </form>
+</dialog>
+{% for a in admins %}{% if a.pk != user.pk %}
+<dialog class="modal" id="remove-{{ a.pk }}" aria-labelledby="remove-{{ a.pk }}-title">
+  <form method="post" class="modal-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="user" value="{{ a.pk }}">
+    <header class="modal-head"><div><h2 id="remove-{{ a.pk }}-title">Remove {{ a.full_name }}?</h2></div><button type="button" class="modal-x" data-dialog-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="modal-body">
+      <p class="modal-text">They keep their account and any other roles, but lose access to the admin pages straight away.</p>
+    </div>
+    <footer class="modal-foot"><button type="button" class="btn btn-secondary" data-dialog-close>Keep</button><button class="btn btn-danger-solid">Yes, remove</button></footer>
+  </form>
+</dialog>
+{% endif %}{% endfor %}
+{% endblock %}

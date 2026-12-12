@@ -6,6 +6,7 @@ app_name = "admin_console"
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("facilitators/", views.facilitators, name="facilitators"),
+    path("administrators/", views.administrators, name="administrators"),
     path("partners/", views.partners, name="partners"),
     path("partners/<uuid:partner_id>/", views.partner_detail, name="partner"),
     path("geography/", views.geography, name="geography"),

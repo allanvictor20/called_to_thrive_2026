@@ -147,6 +147,10 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
 # For hosts that block SMTP (Render's free plan): DJANGO_EMAIL_BACKEND=apps.core.email_backends.BrevoEmailBackend
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
 
+# Emails that become administrators once that account has a verified email address
+# (checked when they sign in, confirm their email, or on each deploy). Comma separated.
+ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get("DJANGO_ADMIN_EMAILS", "").split(",") if e.strip()]
+
 CACHES = {
     "default": {
         "BACKEND": os.environ.get("DJANGO_CACHE_BACKEND", "django.core.cache.backends.locmem.LocMemCache"),
