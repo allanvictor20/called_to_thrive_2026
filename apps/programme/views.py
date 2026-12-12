@@ -120,23 +120,41 @@ def partner_detail(request, partner_id):
 
 @login_required
 def geography(request):
+    from . import services as geo
+
     require_admin(request.user)
     if request.method == "POST":
-        name = (request.POST.get("name") or "").strip()
-        if not name:
-            messages.error(request, "Enter a name.")
-        elif request.POST.get("action") == "region":
-            Region.objects.get_or_create(name=name)
-            messages.success(request, "Region saved.")
-        else:
-            region = Region.objects.filter(pk=request.POST.get("region")).first()
-            if region is None:
-                messages.error(request, "Choose a region.")
-            else:
-                District.objects.get_or_create(region=region, name=name)
-                messages.success(request, "District saved.")
+        action = request.POST.get("action")
+        name = request.POST.get("name", "")
+        try:
+            if action == "region":
+                r = geo.add_region(request.user, name)
+                messages.success(request, f"Region {r.name} added.")
+            elif action == "district":
+                region = Region.objects.filter(pk=request.POST.get("region")).first()
+                d = geo.add_district(request.user, region, name)
+                messages.success(request, f"District {d.name} added to {d.region.name}.")
+            elif action == "rename_region":
+                r = geo.rename_region(request.user, geo.get_region(request.POST.get("region")), name)
+                messages.success(request, f"Region renamed to {r.name}.")
+            elif action == "delete_region":
+                r = geo.get_region(request.POST.get("region"))
+                geo.delete_region(request.user, r)
+                messages.success(request, f"Region {r.name} deleted.")
+            elif action == "update_district":
+                region = Region.objects.filter(pk=request.POST.get("region")).first()
+                d = geo.update_district(request.user, geo.get_district(request.POST.get("district")), name, region)
+                messages.success(request, f"District {d.name} saved in {d.region.name}.")
+            elif action == "delete_district":
+                d = geo.get_district(request.POST.get("district"))
+                geo.delete_district(request.user, d)
+                messages.success(request, f"District {d.name} deleted.")
+        except DomainError as exc:
+            messages.error(request, exc.message)
         return redirect("admin_console:geography")
-    return render(request, "admin_console/geography.html", {"regions": Region.objects.prefetch_related("districts")})
+    regions = list(Region.objects.prefetch_related("districts"))
+    usage = {d.pk: geo.usage_text(geo.district_usage(d)) for r in regions for d in r.districts.all()}
+    return render(request, "admin_console/geography.html", {"regions": regions, "usage": usage})
 
 
 @login_required
