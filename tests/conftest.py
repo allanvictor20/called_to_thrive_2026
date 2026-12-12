@@ -179,3 +179,9 @@ def complete_lesson(enrollment, lesson):
 
             with transaction.atomic():
                 ls.complete_component(enrollment, c)
+
+
+@pytest.fixture(autouse=True)
+def _lessons_open_freely(settings):
+    """Most tests jump straight to a later lesson. The order rule is tested in test_lesson_order.py."""
+    settings.LESSONS_OPEN_IN_ORDER = False

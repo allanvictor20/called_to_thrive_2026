@@ -62,3 +62,7 @@ Every page is built from the same few pieces in `static/css/app.css`, so similar
 ## Requirement coverage
 
 `docs/traceability.csv` extends the original matrix with the implementing module and the automated test for each of the 42 requirements.
+
+## Lessons open in order
+
+A participant can only open a lesson once every earlier lesson is complete (`learning.services.lesson_unlocked`). Lesson 1 is always open. Completed lessons stay open for reading, and everything opens once the programme is confirmed complete. The rule is enforced in the services (saving drafts, submitting, acknowledging, starting the career quiz), not only in the pages; a locked lesson page explains which lesson to finish and links to it. Lessons whose required parts depend on the facilitator (Lesson 11 needs a project team, Lesson 12 a project plan, Lesson 15 a project evaluation) can block someone; the facilitator unblocks them with **Mark complete (exception)** on the participant's page. The rule can be switched off with `CTT_LESSONS_OPEN_IN_ORDER=0`. Most older tests switch it off in `conftest.py` because they jump straight to later lessons; `tests/test_lesson_order.py` tests the rule itself.

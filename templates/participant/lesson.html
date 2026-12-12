@@ -28,7 +28,7 @@
   </ul>
   <div class="row spread small" style="margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--line)">
     {% if prev_n %}<a class="btn btn-small btn-secondary" href="{% url 'participant:lesson' enrollment.pk prev_n %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Lesson {{ prev_n }}</a>{% else %}<span></span>{% endif %}
-    {% if next_n %}<a class="btn btn-small btn-secondary" href="{% url 'participant:lesson' enrollment.pk next_n %}">Lesson {{ next_n }} <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
+    {% if next_n %}{% if next_locked %}<span class="btn btn-small btn-secondary is-locked" title="Finish this lesson to open Lesson {{ next_n }}"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Lesson {{ next_n }}</span>{% else %}<a class="btn btn-small btn-secondary" href="{% url 'participant:lesson' enrollment.pk next_n %}">Lesson {{ next_n }} <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}{% endif %}
   </div>
 </div>
 </aside>
@@ -96,7 +96,8 @@
 
 <nav class="lesson-nav" aria-label="Lesson navigation">
   {% if prev_n %}<a href="{% url 'participant:lesson' enrollment.pk prev_n %}"><small><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Previous</small><b>Lesson {{ prev_n }}</b></a>{% endif %}
-  {% if next_n %}<a class="next" href="{% url 'participant:lesson' enrollment.pk next_n %}"><small>Next <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></small><b>Lesson {{ next_n }}</b></a>
+  {% if next_n and next_locked %}<div class="next is-locked"><small><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Opens when you finish this lesson</small><b>Lesson {{ next_n }}</b></div>
+  {% elif next_n %}<a class="next" href="{% url 'participant:lesson' enrollment.pk next_n %}"><small>Next <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></small><b>Lesson {{ next_n }}</b></a>
   {% else %}<a class="next" href="{% url 'participant:completion' enrollment.pk %}"><small>Finished <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></small><b>Programme checklist</b></a>{% endif %}
 </nav>
 </div>

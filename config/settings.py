@@ -147,6 +147,9 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
 # For hosts that block SMTP (Render's free plan): DJANGO_EMAIL_BACKEND=apps.core.email_backends.BrevoEmailBackend
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
 
+# Participants open lessons one at a time: a lesson opens once every earlier one is complete.
+LESSONS_OPEN_IN_ORDER = env_bool("CTT_LESSONS_OPEN_IN_ORDER", True)
+
 # Emails that become administrators once that account has a verified email address
 # (checked when they sign in, confirm their email, or on each deploy). Comma separated.
 ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get("DJANGO_ADMIN_EMAILS", "").split(",") if e.strip()]

@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.cohorts.models import Enrollment
 from apps.core.errors import Conflict, NotFound, ValidationFailed
-from apps.learning.services import _check_can_work, complete_component
+from apps.learning.services import _check_can_work, _check_unlocked, complete_component
 
 from .models import Assessment, AssessmentAnswer, AssessmentAttempt, AssessmentScore
 
@@ -20,6 +20,7 @@ def open_attempt(enrollment: Enrollment, assessment: Assessment, *, retake: bool
     """Return the open draft, or start one. A retake creates a new attempt; earlier ones stay untouched."""
     _check_assessment(enrollment, assessment)
     _check_can_work(enrollment)
+    _check_unlocked(enrollment, assessment.component.lesson)
     draft = AssessmentAttempt.objects.select_for_update().filter(enrollment=enrollment, assessment=assessment, status="draft").first()
     if draft:
         return draft

@@ -10,7 +10,7 @@
       <p>{{ done }} of {{ rows|length }} lessons complete</p>
       <div class="row">
         <a class="btn btn-secondary btn-small" href="{% url 'participant:completion' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg> Programme checklist</a>
-        <a class="btn btn-secondary btn-small" href="{% url 'participant:quiz' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> Career quiz</a>
+        {% if quiz_open %}<a class="btn btn-secondary btn-small" href="{% url 'participant:quiz' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg> Career quiz</a>{% endif %}
         {% for m in memberships %}<a class="btn btn-secondary btn-small" href="{% url 'projects:detail' m.project.pk %}"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg> Team: {{ m.project.name }}</a>{% endfor %}
       </div>
     </div>
@@ -35,14 +35,14 @@
     <h2 id="lessons-h" class="section-title"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg> Lessons</h2>
     <ol class="journey">
       {% for r in rows %}
-      <li class="{% if r.state == 'complete' %}done{% endif %}{% if enrollment.cohort.current_lesson_id == r.lesson.pk %} now{% endif %}"><a href="{% url 'participant:lesson' enrollment.pk r.lesson.lesson_number %}">
-        <span class="n" aria-hidden="true">{% if r.state == 'complete' %}<svg class="i"><use href="#i-check"/></svg>{% else %}{{ r.lesson.lesson_number }}{% endif %}</span>
+      <li class="{% if r.state == 'complete' %}done{% elif r.state == 'locked' %}locked{% endif %}{% if enrollment.cohort.current_lesson_id == r.lesson.pk %} now{% endif %}">{% if r.state == 'locked' %}<div class="journey-row" aria-disabled="true">{% else %}<a href="{% url 'participant:lesson' enrollment.pk r.lesson.lesson_number %}">{% endif %}
+        <span class="n" aria-hidden="true">{% if r.state == 'complete' %}<svg class="i"><use href="#i-check"/></svg>{% elif r.state == 'locked' %}<svg class="i"><use href="#i-lock"/></svg>{% else %}{{ r.lesson.lesson_number }}{% endif %}</span>
         <span class="t"><span class="small muted">Lesson {{ r.lesson.lesson_number }}</span><b>{{ r.lesson.title }}</b></span>
         <span class="tags">
         {% if enrollment.cohort.current_lesson_id == r.lesson.pk %}<span class="badge badge-teal">This week</span>{% endif %}
-        {% if r.state == 'complete' %}<span class="badge badge-done">Complete</span>{% elif r.state == 'in_progress' %}<span class="badge badge-progress">In progress</span>{% endif %}
+        {% if r.state == 'complete' %}<span class="badge badge-done">Complete</span>{% elif r.state == 'in_progress' %}<span class="badge badge-progress">In progress</span>{% elif r.state == 'locked' %}<span class="badge">Locked</span><span class="visually-hidden">. Finish the lessons before it first.</span>{% endif %}
         </span>
-      </a></li>
+      {% if r.state == 'locked' %}</div>{% else %}</a>{% endif %}</li>
       {% endfor %}
     </ol>
   </section>

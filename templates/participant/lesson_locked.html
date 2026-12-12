@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ctt %}
+{% block title %}{% if is_quiz %}Career quiz{% else %}Lesson {{ lesson.lesson_number }}{% endif %} is locked{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'participant:journey' enrollment.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ enrollment.cohort.name }}</a>
+<section class="card locked-card">
+  <span class="locked-icon" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
+  <p class="eyebrow">{% if is_quiz %}Career quiz · part of Lesson {{ lesson.lesson_number }}{% else %}Lesson {{ lesson.lesson_number }}{% endif %}</p>
+  <h1>{% if is_quiz %}The career quiz{% else %}{{ lesson.title }}{% endif %} opens soon</h1>
+  <p class="locked-text">Lessons open one at a time. Finish <b>Lesson {{ first_open.lesson_number }}: {{ first_open.title }}</b> and the next one opens straight away.</p>
+  <div class="row" style="justify-content:center">
+    <a class="btn btn-accent" href="{% url 'participant:lesson' enrollment.pk first_open.lesson_number %}">Go to Lesson {{ first_open.lesson_number }} <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <a class="btn btn-secondary" href="{% url 'participant:journey' enrollment.pk %}">All lessons</a>
+  </div>
+  <p class="small muted" style="margin-top:1.25rem">Stuck on a part you cannot finish yourself, such as joining a project team? Ask your facilitator.</p>
+</section>
+{% endblock %}

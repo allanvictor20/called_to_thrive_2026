@@ -1,4 +1,5 @@
 """Learning: typed workbook responses, completion and progress (FR15–FR21, FR30, FR34)."""
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -50,6 +51,38 @@ def _check_can_work(enrollment: Enrollment):
         raise Forbidden("This cohort is closed.")
 
 
+def first_unfinished_lesson(enrollment: Enrollment) -> Lesson | None:
+    """The earliest lesson this person has not completed (None when every lesson is complete)."""
+    done = LessonProgress.objects.filter(enrollment=enrollment, completed_at__isnull=False).values("lesson_id")
+    return (
+        Lesson.objects.filter(curriculum_version_id=enrollment.cohort.curriculum_version_id)
+        .exclude(pk__in=done)
+        .order_by("lesson_number")
+        .first()
+    )
+
+
+def lesson_unlocked(enrollment: Enrollment, lesson: Lesson, first_open=...) -> bool:
+    """Lessons open one at a time: a lesson opens once every earlier lesson is complete.
+
+    A completed lesson always stays open for reading, and so does everything once the
+    programme is confirmed complete. A facilitator can mark a lesson complete as an
+    exception (override_lesson) to unblock someone."""
+    if not settings.LESSONS_OPEN_IN_ORDER or enrollment.status == Enrollment.COMPLETED:
+        return True
+    if first_open is ...:
+        first_open = first_unfinished_lesson(enrollment)
+    if first_open is None or lesson.lesson_number <= first_open.lesson_number:
+        return True
+    return LessonProgress.objects.filter(enrollment=enrollment, lesson=lesson, completed_at__isnull=False).exists()
+
+
+def _check_unlocked(enrollment: Enrollment, lesson: Lesson):
+    first_open = first_unfinished_lesson(enrollment)
+    if not lesson_unlocked(enrollment, lesson, first_open):
+        raise Forbidden(f"Finish Lesson {first_open.lesson_number} first. Lessons open one at a time.")
+
+
 def _locked_response(enrollment: Enrollment, component: LessonComponent) -> ComponentResponse | None:
     return ComponentResponse.objects.select_for_update().filter(enrollment=enrollment, component=component).first()
 
@@ -70,6 +103,7 @@ def save_draft(enrollment: Enrollment, component: LessonComponent, payload: dict
     """FR17: save a draft. Drafts are not submitted work and never complete a component."""
     _check_component(enrollment, component)
     _check_can_work(enrollment)
+    _check_unlocked(enrollment, component.lesson)
     if component.completion_method != "submission":
         raise ValidationFailed("This part does not take written answers.")
     cleaned = clean_payload(component.response_schema, payload, for_submit=False)
@@ -101,6 +135,7 @@ def submit_response(enrollment: Enrollment, component: LessonComponent, payload:
     """
     _check_component(enrollment, component)
     _check_can_work(enrollment)
+    _check_unlocked(enrollment, component.lesson)
     if component.completion_method != "submission":
         raise ValidationFailed("This part does not take written answers.")
     cleaned = clean_payload(component.response_schema, payload, for_submit=True)
@@ -131,6 +166,7 @@ def acknowledge(enrollment: Enrollment, component: LessonComponent) -> Component
     """Required readings use an explicit acknowledgement. Idempotent."""
     _check_component(enrollment, component)
     _check_can_work(enrollment)
+    _check_unlocked(enrollment, component.lesson)
     if component.completion_method != "acknowledgment":
         raise ValidationFailed("This part is not completed by acknowledgement.")
     response = _locked_response(enrollment, component)
@@ -229,11 +265,20 @@ def override_lesson(actor, enrollment: Enrollment, lesson: Lesson, reason: str) 
     return progress
 
 
-def lesson_states(enrollment: Enrollment) -> dict:
-    """lesson_id -> 'not_started' | 'in_progress' | 'complete'."""
+def lesson_states(enrollment: Enrollment, *, with_locks: bool = False) -> dict:
+    """lesson_id -> 'not_started' | 'in_progress' | 'complete' (| 'locked' when with_locks)."""
     states = {}
     for p in LessonProgress.objects.filter(enrollment=enrollment):
         states[p.lesson_id] = "complete" if p.completed_at else ("in_progress" if p.started_at else "not_started")
+    if with_locks and settings.LESSONS_OPEN_IN_ORDER and enrollment.status != Enrollment.COMPLETED:
+        first_open = first_unfinished_lesson(enrollment)
+        if first_open is not None:
+            later = Lesson.objects.filter(
+                curriculum_version_id=enrollment.cohort.curriculum_version_id, lesson_number__gt=first_open.lesson_number
+            ).values_list("pk", flat=True)
+            for pk in later:
+                if states.get(pk) != "complete":
+                    states[pk] = "locked"
     return states
 
 
