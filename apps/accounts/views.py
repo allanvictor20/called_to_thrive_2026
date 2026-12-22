@@ -19,6 +19,8 @@ from apps.programme.models import District
 from . import services
 from .models import FacilitatorProfile, ParticipantProfile, ProfilePhoto, User
 
+logger = logging.getLogger("ctt.accounts")
+
 
 def _safe_next(request, default="core:home"):
     nxt = request.POST.get("next") or request.GET.get("next")
@@ -45,6 +47,8 @@ def register(request):
                 district=District.objects.filter(pk=request.POST.get("district")).first() if request.POST.get("district") else None,
             )
         except ValidationFailed as exc:
+            # Field names only, never what was typed.
+            logger.info("registration_rejected fields=%s", ",".join(sorted(exc.fields)) or "-")
             ctx["errors"] = exc.fields
             ctx["error_message"] = exc.message
             return render(request, "accounts/register.html", ctx, status=422)

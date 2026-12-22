@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.accounts import services as account_services
-from apps.accounts.models import FacilitatorProfile, User, UserRole
+from apps.accounts.models import FacilitatorProfile, User, UserRole, normalize_phone
 from apps.cohorts import services as cohort_services
 from apps.cohorts.models import Cohort
 from apps.cohorts.policies import require_admin
@@ -258,3 +258,47 @@ def administrators(request):
         "errors": errors,
         "data": data,
     })
+
+
+ACCOUNTS_SHOWN = 50
+
+
+@login_required
+def accounts(request):
+    """Find a person by name, email or phone to help them get back into their account."""
+    require_admin(request.user)
+    query = (request.GET.get("q") or "").strip()
+    people = User.objects.prefetch_related("roles").order_by("-created_at")
+    if query:
+        match = Q(full_name__icontains=query) | Q(email__icontains=query) | Q(phone_e164__icontains=query)
+        phone = normalize_phone(query)  # so 0772 123456 finds +256772123456
+        if phone and any(ch.isdigit() for ch in phone):
+            match |= Q(phone_e164__icontains=phone)
+        people = people.filter(match)
+    return render(request, "admin_console/accounts.html", {
+        "people": people[:ACCOUNTS_SHOWN], "total": people.count(), "shown": ACCOUNTS_SHOWN, "query": query,
+    })
+
+
+@login_required
+def account_password(request, user_id):
+    require_admin(request.user)
+    person = User.objects.filter(pk=user_id).first()
+    if person is None:
+        raise NotFound("Account not found.")
+    ctx = {"person": person, "problem": account_services.password_help_problem(request.user, person), "errors": {}}
+    status = 200
+    if request.method == "POST":
+        try:
+            if request.POST.get("action") == "link":
+                # Shown on this response only: never put in a message, the session or the log.
+                ctx["reset_link"] = account_services.create_password_reset_link(request.user, person, request)
+            elif request.POST.get("action") == "set":
+                account_services.set_password_for(
+                    request.user, person, request.POST.get("new_password", ""), request.POST.get("confirm_password", "")
+                )
+                messages.success(request, f"{person.full_name}'s password is changed. They are signed out everywhere.")
+                return redirect("admin_console:accounts")
+        except ValidationFailed as exc:
+            ctx["errors"], ctx["error_message"], status = exc.fields, exc.message, exc.status
+    return render(request, "admin_console/account_password.html", ctx, status=status)

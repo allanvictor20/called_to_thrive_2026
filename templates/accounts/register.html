@@ -8,7 +8,7 @@
   <h1>Create your account</h1>
   <p class="lede">Your name and one contact are enough to start. Everything else is optional.</p>
   {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
-  <form method="post" novalidate>
+  <form method="post" novalidate data-submit-once="Creating account…">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% include "partials/field.html" with name="full_name" label="Full name" value=data.full_name required=True autocomplete="name" %}

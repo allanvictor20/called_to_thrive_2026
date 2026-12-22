@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ctt %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><p class="eyebrow">OneHope administrator</p><h1>Accounts</h1>
+    <p class="ph-sub">Find someone who cannot sign in and help them set a new password.</p></div>
+</header>
+<form method="get" class="card" role="search" style="margin-bottom:1rem">
+  {% include "partials/field.html" with name="q" label="Search by name, email or phone" type="search" value=query autocomplete="off" %}
+  <button class="btn btn-small">Search</button>
+  {% if query %}<a class="btn btn-small btn-secondary" href="{% url 'admin_console:accounts' %}">Clear</a>{% endif %}
+</form>
+{% if people %}
+<p class="hint">{% if total > shown %}Showing the newest {{ shown }} of {{ total }}. Search to narrow the list.{% else %}{{ total }} account{{ total|pluralize }}{% endif %}</p>
+<ul class="item-list">
+{% for p in people %}
+  <li>
+    {% avatar p %}
+    <span class="il-main">
+      <span class="il-title">{{ p.full_name }}{% if p.pk == user.pk %} <span class="badge">You</span>{% endif %}{% if p.status != "active" %} <span class="badge">{{ p.get_status_display }}</span>{% endif %}{% if not p.has_verified_contact %} <span class="badge">Contact not verified</span>{% endif %}</span>
+      <span class="il-meta">{{ p.contact_display }} · joined {{ p.created_at|date:"j M Y" }} · {% for r in p.roles.all %}{{ r.get_role_display }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+    </span>
+    <span class="il-actions"><a class="btn btn-small btn-secondary" href="{% url 'admin_console:account_password' p.pk %}">Password help<span class="visually-hidden"> for {{ p.full_name }}</span></a></span>
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="card">{% empty_state "users" "Nobody found" "Check the spelling, or search by email or phone number instead." %}</div>
+{% endif %}
+{% endblock %}

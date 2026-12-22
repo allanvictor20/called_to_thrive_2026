@@ -344,3 +344,58 @@ def revoke_admin(actor: User, target: User) -> None:
         raise ValidationFailed("The programme must keep at least one administrator.")
     UserRole.objects.filter(user=target, role=UserRole.ADMIN).delete()
     logger.info("admin_revoked user=%s by=%s", target.pk, actor.pk)
+
+
+# --------------------------------------------------------------------------- password help from an administrator
+# Passwords are stored only as one-way hashes, so nobody, administrators included, can look one up.
+
+
+def password_help_problem(actor: User, target: User) -> str | None:
+    """Why this administrator cannot change this person's password, or None if they can."""
+    if target.pk == actor.pk:
+        return "This is your own account. Sign out and use “Forgot password?” to change your password."
+    if target.is_admin:
+        return "Administrators change their own passwords with “Forgot password?” on the sign-in page."
+    if target.status != "active":
+        return "That account is not active."
+    return None
+
+
+def _check_password_help(actor: User, target: User) -> None:
+    if not actor.is_admin:
+        raise Forbidden("Only administrators can help with passwords.")
+    problem = password_help_problem(actor, target)
+    if problem:
+        raise ValidationFailed(problem)
+
+
+def create_password_reset_link(actor: User, target: User, request) -> str:
+    """A link the person opens to choose their own password. It stops working once used, or once they sign in."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    _check_password_help(actor, target)
+    path = reverse("accounts:password_reset_confirm", kwargs={
+        "uidb64": urlsafe_base64_encode(force_bytes(target.pk)), "token": default_token_generator.make_token(target),
+    })
+    logger.info("password_reset_link_created user=%s by=%s", target.pk, actor.pk)
+    return request.build_absolute_uri(path)
+
+
+@transaction.atomic
+def set_password_for(actor: User, target: User, password: str, confirm: str) -> None:
+    """Replace someone's password. Django then signs them out everywhere, because sessions are tied to the hash."""
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+
+    _check_password_help(actor, target)
+    try:
+        validate_password(password or "", target)
+    except ValidationError as exc:
+        raise ValidationFailed("Please correct the highlighted fields.", fields={"new_password": " ".join(exc.messages)}) from None
+    if password != confirm:
+        raise ValidationFailed("Please correct the highlighted fields.", fields={"confirm_password": "The two passwords do not match."})
+    target.set_password(password)
+    target.save(update_fields=["password", "updated_at"])
+    logger.info("password_changed user=%s by=%s", target.pk, actor.pk)

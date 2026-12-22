@@ -87,6 +87,7 @@
         <p class="sb-label">Programme</p>
         <a href="{% url 'admin_console:dashboard' %}" {% if ns == "admin_console" and url_name == "dashboard" or ns == "admin_console" and url_name == "cohort" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
         <a href="{% url 'admin_console:facilitators' %}" {% if ns == "admin_console" and url_name == "facilitators" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Facilitators</a>
+        <a href="{% url 'admin_console:accounts' %}" {% if url_name == "accounts" or url_name == "account_password" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Accounts</a>
         <a href="{% url 'admin_console:partners' %}" {% if url_name == "partners" or url_name == "partner" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-building"/></svg>Partners</a>
         <a href="{% url 'admin_console:geography' %}" {% if url_name == "geography" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-map"/></svg>Regions &amp; districts</a>
         <a href="{% url 'admin_console:administrators' %}" {% if url_name == "administrators" %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Administrators</a>
@@ -188,6 +189,23 @@
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     document.querySelectorAll("details.confirm[open]").forEach(function (d) { d.open = false; d.querySelector("summary").focus(); });
+  });
+})();
+(function () {
+  // Forms marked data-submit-once="Creating account…" can be sent only once per page load. A second click while
+  // the first is still being processed would replace the success page with an "already registered" error.
+  document.querySelectorAll("form[data-submit-once]").forEach(function (form) {
+    var btn = form.querySelector("button[type=submit]"), label = btn && btn.textContent, sent = false;
+    form.addEventListener("submit", function (e) {
+      if (sent) { e.preventDefault(); return; }
+      sent = true;
+      if (btn) { btn.disabled = true; btn.textContent = form.getAttribute("data-submit-once"); }
+    });
+    // Coming back with the browser's Back button restores the page as it was left: make the form usable again.
+    window.addEventListener("pageshow", function () {
+      sent = false;
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+    });
   });
 })();
 (function () {

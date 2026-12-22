@@ -3,6 +3,7 @@
 Skipped automatically when Playwright or its Chromium build is not installed.
 """
 import os
+import time
 
 import pytest
 
@@ -97,3 +98,29 @@ def test_NFR03_keyboard_only_acknowledge(page, enrol):
     page.keyboard.press("Enter")
     page.wait_for_load_state()
     assert button.count() == 0 and "marked as read" in page.content()
+
+
+def test_sign_up_form_is_sent_only_once(page, monkeypatch):
+    """A second click during a slow sign-up must not replace the success page with an error."""
+    from apps.accounts import services
+
+    calls, real = [], services.register_participant
+
+    def slow(**kwargs):
+        calls.append(1)
+        user = real(**kwargs)
+        time.sleep(1.5)
+        return user
+
+    monkeypatch.setattr(services, "register_participant", slow)
+    page.goto(page.base + "/accounts/register/")
+    page.fill("#id_full_name", "Double Click")
+    page.fill("#id_email", "double@example.org")
+    page.fill("#id_password", PASSWORD)
+    # Click, then click again while the server is still working on the first request.
+    page.evaluate("""() => { const b = document.querySelector('form[method=post] button[type=submit]');
+        b.click(); setTimeout(() => b.click(), 600); }""")
+    page.wait_for_timeout(900)
+    page.wait_for_load_state()
+    page.wait_for_url("**/accounts/verify/**", timeout=8000)
+    assert len(calls) == 1

@@ -86,6 +86,8 @@ python manage.py seed_showcase --force
 
 Run it from your computer exactly like the command-line way in step 3. It creates the fictional demo accounts (password `Thrive-demo-2026`) **on the live site**. That is fine for a demonstration. Before real participants use the app, start again with a clean database: in Neon, create a new branch or database, and put its connection string in Render's `DATABASE_URL`.
 
+**If someone cannot sign in:** open **Admin → Accounts**, find them and choose **Password help**. You can create a one-time link to send them, or set a new password yourself. Nobody can look up an existing password, because only a one-way hash of it is stored. Before you send a link or a password, make sure you are talking to the right person.
+
 ## 5. Updating the site later
 
 Push to `main` and Render deploys again by itself. The build script updates the database tables each time, so there is nothing else to run.
