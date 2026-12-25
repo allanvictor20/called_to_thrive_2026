@@ -16,7 +16,10 @@
       <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resend_email"><button class="btn btn-secondary">Send a new link</button></form>
     </div>
     {% endif %}
-    {% if user.phone_e164 %}
+    {% if user.phone_e164 and not phone_available and not user.email %}
+    <div class="alert alert-info">Confirming by phone is not available yet. To join a cohort, sign out and create an account with an email address.</div>
+    {% endif %}
+    {% if user.phone_e164 and phone_available %}
     <div class="card">
       <div class="card-head"><h2><span class="ci"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg></span>Phone</h2></div>
       <form method="post" class="row" style="margin-bottom:1rem">{% csrf_token %}<input type="hidden" name="action" value="send_phone"><button class="btn btn-secondary">Send a code to {{ user.phone_e164 }}</button></form>

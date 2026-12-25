@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -163,12 +164,24 @@ CACHES = {
 
 # Rate limits: (max requests, window seconds)
 RATE_LIMITS = {
+    # Per visitor address. A school or a mobile network can share one address, so these are roomy.
+    "login_ip": (60, 300),
+    "register": (100, 3600),
+    "password_reset": (30, 3600),
+    # Per account or email address, however many addresses the attempts come from.
     "login": (10, 300),
-    "register": (10, 3600),
-    "password_reset": (5, 3600),
+    "password_reset_email": (3, 3600),
+    "verify_send": (5, 3600),
+    "verify_phone_code": (5, 900),
     "invite": (20, 300),
     "photo_upload": (10, 3600),
 }
+
+# The header holding the visitor's real address. Render sits behind Cloudflare, which always sets this one itself.
+CLIENT_IP_HEADER = os.environ.get("CTT_CLIENT_IP_HEADER", "CF-Connecting-IP" if RENDER_EXTERNAL_HOSTNAME else "")
+
+# "console" prints phone codes, so it is for development only. Empty: phone confirmation is switched off.
+PHONE_OTP_BACKEND = "console" if DEBUG or os.environ.get("DJANGO_TESTING") else ""
 
 # Profile photos: largest upload accepted, and the square size they are stored at.
 PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024
@@ -178,7 +191,8 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "filters": {"redact": {"()": "apps.core.logfilters.RedactSecretLinks"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain", "filters": ["redact"]}},
     "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {
         # Never log request bodies; django.request includes tracebacks only.

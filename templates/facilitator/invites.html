@@ -47,7 +47,7 @@
 </dialog>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.querySelectorAll("[data-copy], [data-copy-text]").forEach(function (b) {
   b.addEventListener("click", function () {
     var t = b.getAttribute("data-copy-text") || document.querySelector(b.getAttribute("data-copy")).textContent.trim();

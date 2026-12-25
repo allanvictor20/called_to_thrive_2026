@@ -66,3 +66,12 @@ Every page is built from the same few pieces in `static/css/app.css`, so similar
 ## Lessons open in order
 
 A participant can only open a lesson once every earlier lesson is complete (`learning.services.lesson_unlocked`). Lesson 1 is always open. Completed lessons stay open for reading, and everything opens once the programme is confirmed complete. The rule is enforced in the services (saving drafts, submitting, acknowledging, starting the career quiz), not only in the pages; a locked lesson page explains which lesson to finish and links to it. Lessons whose required parts depend on the facilitator (Lesson 11 needs a project team, Lesson 12 a project plan, Lesson 15 a project evaluation) can block someone; the facilitator unblocks them with **Mark complete (exception)** on the participant's page. The rule can be switched off with `CTT_LESSONS_OPEN_IN_ORDER=0`. Most older tests switch it off in `conftest.py` because they jump straight to later lessons; `tests/test_lesson_order.py` tests the rule itself.
+
+## Security measures (December 2026 review)
+
+- **Confirming an email** needs the link and the account's password, or an existing sign-in to that account. The owner of the inbox can instead choose a new password, which signs everyone else out. This stops a stranger from signing up with someone else's address and waiting for them to click.
+- **`?next=`** is only ever read through `_next_param()` in `apps/accounts/views.py`, which refuses anything but a page on this site.
+- **Content Security Policy.** Browsers run only the site's own scripts. An inline block must be `<script nonce="{{ request.csp_nonce }}">`. Attributes such as `onclick=` and `javascript:` links do not work; a test refuses them.
+- **Limits** are in `RATE_LIMITS`. Limits per visitor address are roomy because a school shares one address; limits per account are strict. Successful sign-ins do not count. On Render the visitor's address comes from `CF-Connecting-IP`; on another host set `CTT_CLIENT_IP_HEADER` only if its proxy always overwrites that header.
+- **Phone codes** are switched off outside development until an SMS provider is chosen, because they were only printed to the log.
+- **Logs** never hold confirmation links, reset links or join codes: see `gunicorn.conf.py` and `apps/core/logfilters.py`.

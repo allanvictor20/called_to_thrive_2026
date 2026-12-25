@@ -12,27 +12,38 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.errors import Throttled, ValidationFailed
-from apps.core.ratelimit import check_rate, client_ip
+from apps.core.ratelimit import check_rate, client_ip, refund_rate
 from apps.core.utils import opt_date
 from apps.programme.models import District
 
 from . import services
-from .models import FacilitatorProfile, ParticipantProfile, ProfilePhoto, User
+from .models import FacilitatorProfile, ParticipantProfile, ProfilePhoto, User, normalize_email, normalize_phone
 
 logger = logging.getLogger("ctt.accounts")
 
 
-def _safe_next(request, default="core:home"):
+def _next_param(request) -> str:
+    """The page to go to afterwards, or "" unless it is a page on this site. Never show or follow a raw ?next=."""
     nxt = request.POST.get("next") or request.GET.get("next")
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return nxt
-    return reverse_lazy(default)
+    return ""
+
+
+def _safe_next(request, default="core:home"):
+    return _next_param(request) or reverse_lazy(default)
+
+
+def _contact_key(contact: str) -> str:
+    """One name per account for rate limits, however the email or phone number is typed."""
+    contact = (contact or "").strip()
+    return f"contact:{(normalize_email(contact) if '@' in contact else normalize_phone(contact)) or ''}"
 
 
 def register(request):
     if request.user.is_authenticated:
         return redirect("core:home")
-    ctx = {"data": {}, "errors": {}, "districts": District.objects.select_related("region"), "next": request.GET.get("next", "")}
+    ctx = {"data": {}, "errors": {}, "districts": District.objects.select_related("region"), "next": _next_param(request)}
     if request.method == "POST":
         ctx["data"] = request.POST
         try:
@@ -57,7 +68,8 @@ def register(request):
             return render(request, "accounts/register.html", ctx, status=429)
         login(request, user, backend="apps.accounts.backends.ContactBackend")
         services.start_verification(user, "email" if user.email else "phone", request)
-        messages.success(request, "Your account is ready. We sent you a verification message.")
+        sent = user.email or services.phone_verification_available()
+        messages.success(request, "Your account is ready. We sent you a verification message." if sent else "Your account is ready.")
         return redirect(f"{reverse_lazy('accounts:verify')}?next={_safe_next(request)}")
     return render(request, "accounts/register.html", ctx)
 
@@ -65,13 +77,14 @@ def register(request):
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("core:home")
-    ctx = {"contact": "", "next": request.GET.get("next", "")}
+    ctx = {"contact": "", "next": _next_param(request)}
     if request.method == "POST":
         contact = (request.POST.get("contact") or "").strip()
         ctx["contact"] = contact
+        ip, key = client_ip(request), _contact_key(contact)
         try:
-            check_rate("login", client_ip(request))
-            check_rate("login", f"contact:{contact.lower()}")
+            check_rate("login_ip", ip)
+            check_rate("login", key)
         except Throttled as exc:
             ctx["error_message"] = exc.message
             return render(request, "accounts/login.html", ctx, status=429)
@@ -79,6 +92,8 @@ def login_view(request):
         if user is None:
             ctx["error_message"] = "That contact and password do not match an active account."
             return render(request, "accounts/login.html", ctx, status=401)
+        refund_rate("login_ip", ip)  # only failed attempts count
+        refund_rate("login", key)
         login(request, user)  # rotates the session key
         if services.apply_configured_admin(user):
             messages.success(request, "You are now an administrator of Called to Thrive.")
@@ -95,34 +110,64 @@ def logout_view(request):
 @login_required
 def verify(request):
     user = request.user
-    ctx = {"next": request.GET.get("next", "")}
+    ctx = {"next": _next_param(request), "phone_available": services.phone_verification_available()}
     if request.method == "POST":
         action = request.POST.get("action")
-        if action == "resend_email" and user.email:
-            services.start_verification(user, "email", request)
-            messages.info(request, "We sent a new link to your email.")
-        elif action == "send_phone" and user.phone_e164:
-            services.start_verification(user, "phone", request)
-            messages.info(request, "We sent a code to your phone.")
-        elif action == "check_phone":
-            if services.verify_phone_code(user, request.POST.get("code", "")):
-                messages.success(request, "Your phone number is verified.")
-                return redirect(_safe_next(request))
-            ctx["error_message"] = "That code is not valid or has expired."
+        try:
+            if action == "resend_email" and user.email:
+                services.start_verification(user, "email", request)
+                messages.info(request, "We sent a new link to your email.")
+            elif action == "send_phone" and user.phone_e164 and ctx["phone_available"]:
+                services.start_verification(user, "phone", request)
+                messages.info(request, "We sent a code to your phone.")
+            elif action == "check_phone" and ctx["phone_available"]:
+                if services.verify_phone_code(user, request.POST.get("code", "")):
+                    messages.success(request, "Your phone number is verified.")
+                    return redirect(_safe_next(request))
+                ctx["error_message"] = "That code is not valid or has expired."
+        except Throttled as exc:
+            ctx["error_message"] = exc.message
+            return render(request, "accounts/verify.html", ctx, status=429)
         return render(request, "accounts/verify.html", ctx)
     return render(request, "accounts/verify.html", ctx)
 
 
 def verify_email(request, token):
-    user = services.verify_email_token(token)
+    """Confirm an email address, only for someone who holds both the link and the account's password.
+
+    The link alone is not enough: a stranger could sign up with someone else's address and wait for the owner
+    to click it. The owner of the inbox can instead choose a new password, which signs the stranger out."""
+    user = services.pending_email_verification(token)
     if user is None:
         return render(request, "accounts/verify_failed.html", status=400)
+    if request.user.pk != user.pk:
+        ctx = {"person": user, "errors": {}}
+        if request.method != "POST":
+            return render(request, "accounts/confirm_email.html", ctx)
+        try:
+            if request.POST.get("action") == "claim":
+                user = services.claim_account(token, request.POST.get("new_password", ""), request.POST.get("confirm_password", ""))
+            else:
+                key = _contact_key(user.email)
+                check_rate("login", key)
+                if not user.check_password(request.POST.get("password") or ""):
+                    raise ValidationFailed("That is not this account's password.", fields={"password": "Check the password and try again."})
+                refund_rate("login", key)
+                user = services.verify_email_token(token)
+        except (ValidationFailed, Throttled) as exc:
+            ctx.update(errors=exc.fields, error_message=exc.message)
+            return render(request, "accounts/confirm_email.html", ctx, status=exc.status)
+        if user is None:  # used in another window a moment ago
+            return render(request, "accounts/verify_failed.html", status=400)
+        login(request, user, backend="apps.accounts.backends.ContactBackend")
+    elif services.verify_email_token(token) is None:
+        return render(request, "accounts/verify_failed.html", status=400)
+    else:
+        user.refresh_from_db()
     messages.success(request, "Your email address is verified.")
     if services.apply_configured_admin(user):
         messages.success(request, "You are now an administrator of Called to Thrive.")
-    if request.user.is_authenticated:
-        return redirect("core:home")
-    return redirect("accounts:login")
+    return redirect("core:home")
 
 
 @login_required
@@ -228,6 +273,7 @@ class PasswordResetView(auth_views.PasswordResetView):
     def post(self, request, *args, **kwargs):
         try:
             check_rate("password_reset", client_ip(request))
+            check_rate("password_reset_email", _contact_key(request.POST.get("email", "")))
         except Throttled as exc:
             return render(request, "error.html", {"error": exc}, status=429)
         return super().post(request, *args, **kwargs)

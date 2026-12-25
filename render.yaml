@@ -17,6 +17,7 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      # Visitor addresses come from CF-Connecting-IP on Render (see CLIENT_IP_HEADER in config/settings.py).
       - key: DJANGO_SECURE_SSL_REDIRECT
         value: "1"
       - key: DJANGO_CACHE_BACKEND

@@ -2,7 +2,7 @@
 {% load ctt %}
 {% block title %}Profile{% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
   // Preview the chosen photo before uploading; "Upload" stays hidden until a file is picked.
   var input = document.getElementById("id_photo"), preview = document.getElementById("photo-preview"), save = document.getElementById("photo-save");

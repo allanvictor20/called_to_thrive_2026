@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.core.errors import Forbidden, ValidationFailed
+from apps.core.ratelimit import check_rate
 
 from .models import (
     PHONE_RE,
@@ -77,8 +78,16 @@ def register_participant(*, full_name: str, email: str | None, phone: str | None
     return user
 
 
+def phone_verification_available() -> bool:
+    return bool(settings.PHONE_OTP_BACKEND)
+
+
 def start_verification(user: User, channel: str, request=None) -> None:
     """Send a single-use token. Only its digest is stored. Tokens are never logged."""
+    if channel == "phone" and not phone_verification_available():
+        logger.info("verification_unavailable user=%s channel=phone", user.pk)
+        return
+    check_rate("verify_send", f"{channel}:{user.pk}")
     if channel == "email" and user.email:
         token = secrets.token_urlsafe(32)
         ContactVerification.objects.create(
@@ -99,6 +108,8 @@ def start_verification(user: User, channel: str, request=None) -> None:
             return
         logger.info("verification_sent user=%s channel=email", user.pk)
     elif channel == "phone" and user.phone_e164:
+        # Only the newest code works, so asking for more codes does not make guessing easier.
+        ContactVerification.objects.filter(user=user, channel="phone", used_at__isnull=True).update(used_at=timezone.now())
         code = f"{secrets.randbelow(10**6):06d}"
         ContactVerification.objects.create(
             user=user, channel="phone", contact_value=user.phone_e164, token_digest=_digest(f"{user.pk}:{code}"),
@@ -111,11 +122,44 @@ def start_verification(user: User, channel: str, request=None) -> None:
 def send_phone_code(phone: str, code: str) -> None:
     """D10: phone OTP needs an approved SMS provider. Until one is chosen, development prints to the console
     (like Django's console email backend). Production refuses rather than silently failing."""
-    backend = getattr(settings, "PHONE_OTP_BACKEND", "console")
-    if backend == "console":
+    if settings.PHONE_OTP_BACKEND == "console":
         print(f"[phone-otp console backend] code for {phone[:4]}…{phone[-2:]}: {code}")  # noqa: T201 - dev only
         return
     raise RuntimeError("No SMS provider is configured for phone verification.")
+
+
+def pending_email_verification(token: str) -> User | None:
+    """Whose confirmation link this is, if it still works. Changes nothing."""
+    v = ContactVerification.objects.filter(token_digest=_digest(token), channel="email").select_related("user").first()
+    if v is None or v.used_at or v.expires_at <= timezone.now() or (v.user.email or "").lower() != v.contact_value.lower():
+        return None
+    return v.user if v.user.is_active else None
+
+
+@transaction.atomic
+def claim_account(token: str, password: str, confirm: str) -> User | None:
+    """The owner of the inbox did not choose this account's password: replace it, then confirm the email.
+
+    Someone else may have signed up with their address. Changing the password signs that person out everywhere."""
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+
+    user = pending_email_verification(token)
+    if user is None:
+        return None
+    try:
+        validate_password(password or "", user)
+    except ValidationError as exc:
+        raise ValidationFailed("Please correct the highlighted fields.", fields={"new_password": " ".join(exc.messages)}) from None
+    if password != confirm:
+        raise ValidationFailed("Please correct the highlighted fields.", fields={"confirm_password": "The two passwords do not match."})
+    user = verify_email_token(token)
+    if user is None:
+        return None
+    user.set_password(password)
+    user.save(update_fields=["password", "updated_at"])
+    logger.info("account_claimed user=%s", user.pk)
+    return user
 
 
 @transaction.atomic
@@ -133,8 +177,13 @@ def verify_email_token(token: str) -> User | None:
     return user
 
 
-@transaction.atomic
 def verify_phone_code(user: User, code: str) -> bool:
+    check_rate("verify_phone_code", str(user.pk))  # outside the transaction, so a wrong guess is always counted
+    return _verify_phone_code(user, code)
+
+
+@transaction.atomic
+def _verify_phone_code(user: User, code: str) -> bool:
     v = ContactVerification.objects.select_for_update().filter(
         user=user, channel="phone", token_digest=_digest(f"{user.pk}:{(code or '').strip()}")
     ).first()
@@ -234,14 +283,15 @@ def process_photo(upload) -> bytes:
         raise bad(f"That photo is too large. Choose one under {settings.PROFILE_PHOTO_MAX_BYTES // (1024 * 1024)} MB.")
     try:
         data = upload.read()
-        with Image.open(io.BytesIO(data)) as probe:
+        # Naming the formats keeps Pillow's many other, rarely used readers away from uploaded files.
+        with Image.open(io.BytesIO(data), formats=tuple(PHOTO_FORMATS)) as probe:
             fmt = probe.format
             if fmt not in PHOTO_FORMATS:
                 raise bad("Use a JPEG, PNG or WebP photo.")
             if probe.width * probe.height > PHOTO_MAX_PIXELS:
                 raise bad("That photo is too large. Choose a smaller one.")
             probe.verify()
-        with Image.open(io.BytesIO(data)) as img:
+        with Image.open(io.BytesIO(data), formats=tuple(PHOTO_FORMATS)) as img:
             img = ImageOps.exif_transpose(img)  # respect the phone's rotation before metadata is dropped
             if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
                 rgba = img.convert("RGBA")
@@ -257,7 +307,7 @@ def process_photo(upload) -> bytes:
     except ValidationFailed:
         raise
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise bad("We couldn't read that file as a photo. Try a different picture.") from None
+        raise bad("We couldn't read that file as a photo. Use a JPEG, PNG or WebP picture.") from None
 
 
 @transaction.atomic

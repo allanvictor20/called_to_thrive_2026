@@ -1,4 +1,5 @@
 import logging
+import secrets
 import time
 
 from django.http import JsonResponse
@@ -7,6 +8,30 @@ from django.shortcuts import render
 from .errors import DomainError
 
 logger = logging.getLogger("ctt.request")
+
+
+class ContentSecurityPolicyMiddleware:
+    """Tell browsers to run only this site's own scripts. Inline <script> blocks need nonce="{{ request.csp_nonce }}".
+
+    Inline style attributes stay allowed: the templates use them and they cannot run code."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        request.csp_nonce = secrets.token_urlsafe(16)
+        response = self.get_response(request)
+        response.headers.setdefault("Content-Security-Policy", "; ".join((
+            "default-src 'self'",
+            f"script-src 'self' 'nonce-{request.csp_nonce}'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob:",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        )))
+        return response
 
 
 class SafeRequestLogMiddleware:

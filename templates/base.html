@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
   <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
-  <script>document.documentElement.classList.add("js");</script>
+  <script nonce="{{ request.csp_nonce }}">document.documentElement.classList.add("js");</script>
 </head>
 <body class="{% block body_class %}{% if user.is_authenticated %}role-{{ active_role|default:'none' }}{% else %}signed-out{% endif %}{% endblock %}">
 {# Icon set: <svg class="i"><use href="#i-name"/></svg> #}
@@ -58,7 +58,7 @@
     <form class="role-switch" method="post" action="{% url 'accounts:switch_role' %}">
       {% csrf_token %}
       <label for="role-select">Viewing as</label>
-      <select id="role-select" name="role" onchange="this.form.submit()">
+      <select id="role-select" name="role" data-submit-on-change>
         {% for r in user_roles %}<option value="{{ r }}" {% if r == active_role %}selected{% endif %}>{{ r|capfirst }}</option>{% endfor %}
       </select>
       <noscript><button class="btn btn-small btn-secondary">Switch</button></noscript>
@@ -135,7 +135,7 @@
     </footer>
   </div>
 </div>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
   // Phone menu: the sidebar slides in as a drawer.
   var b = document.querySelector(".menu-toggle"), sb = document.getElementById("sidebar"), scrim = document.querySelector(".sb-scrim");
@@ -178,6 +178,11 @@
     var c = e.target.closest("[data-dialog-close]");
     if (c) { var d = c.closest("dialog"); if (d) d.close(); }
   });
+})();
+(function () {
+  // Small actions that used to be written inside the HTML, which the Content Security Policy blocks.
+  document.addEventListener("change", function (e) { if (e.target.matches("[data-submit-on-change]")) e.target.form.submit(); });
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-go-back]")) history.back(); });
 })();
 (function () {
   // "Cancel" inside a confirm panel closes it; Escape or a click elsewhere does too.

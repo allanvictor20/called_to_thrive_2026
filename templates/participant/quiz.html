@@ -40,7 +40,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
   var form = document.getElementById("quiz-form"); if (!form) return;
   var out = form.querySelector(".answered"), total = +out.getAttribute("data-total");

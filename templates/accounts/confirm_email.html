@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block content %}
+<div class="narrow">
+  <header class="page-head"><div><p class="eyebrow">Account</p><h1>Confirm your email</h1>
+    <p class="ph-sub">This link confirms <b>{{ person.email }}</b>.</p></div></header>
+  {% if error_message %}<div class="alert alert-error" role="alert">{{ error_message }}</div>{% endif %}
+  <section class="card" style="margin-bottom:1rem">
+    <h2>I created this account</h2>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="password">
+      {% include "partials/field.html" with name="password" label="Your password" type="password" required=True hint="The password you chose when you signed up." autocomplete="current-password" %}
+      <div class="form-actions"><button class="btn">Confirm my email</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>I don’t know the password</h2>
+    <p>If you forgot it, or someone else signed up with your email address, choose a new password. Anyone else using this account is signed out. If you do not want an account, just close this page.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="claim">
+      {% include "partials/field.html" with name="new_password" label="New password" type="password" required=True hint="At least 8 characters. Avoid common words." autocomplete="new-password" %}
+      {% include "partials/field.html" with name="confirm_password" label="Type it again" type="password" required=True autocomplete="new-password" %}
+      <div class="form-actions"><button class="btn btn-secondary">Set password and confirm</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}
